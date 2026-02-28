@@ -15,7 +15,11 @@ type CreateUserData = {
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  private createWithRole(role: Role, data: CreateUserData, mustChangePassword: boolean) {
+  private createWithRole(
+    role: Role,
+    data: CreateUserData,
+    mustChangePassword: boolean,
+  ) {
     return this.prisma.user.create({
       data: {
         ...data,
@@ -40,6 +44,10 @@ export class UsersService {
 
   findById(id: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  findByPhone(phoneNumber: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { phoneNumber } });
   }
 
   updatePassword(id: string, passwordHash: string): Promise<User> {

@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -18,17 +19,23 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) { }
 
   private async hashPassword(password: string): Promise<string> {
     return bcrypt.hash(password, 10);
   }
 
-  private async comparePasswords(password: string, hash: string): Promise<boolean> {
+  private async comparePasswords(
+    password: string,
+    hash: string,
+  ): Promise<boolean> {
     return bcrypt.compare(password, hash);
   }
 
-  private signAccessToken(payload: { sub: string; role: Role }): Promise<string> {
+  private signAccessToken(payload: {
+    sub: string;
+    role: Role;
+  }): Promise<string> {
     return this.jwtService.signAsync(payload);
   }
 
@@ -36,6 +43,11 @@ export class AuthService {
     const existingUser = await this.usersService.findByEmail(signupDto.email);
     if (existingUser) {
       throw new ConflictException('Email already exists');
+    }
+
+    const existingPhone = await this.usersService.findByPhone(signupDto.phoneNumber,);
+    if (existingPhone) {
+      throw new ConflictException('Phone number already exists');
     }
 
     const passwordHash = await this.hashPassword(signupDto.password);
@@ -49,7 +61,10 @@ export class AuthService {
       birthDate: new Date(signupDto.birthDate),
     });
 
-    const accessToken = await this.signAccessToken({ sub: user.id, role: user.role });
+    const accessToken = await this.signAccessToken({
+      sub: user.id,
+      role: user.role,
+    });
 
     return {
       accessToken,
@@ -57,7 +72,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         role: user.role,
-        firstName: user.firstName, 
+        firstName: user.firstName,
         lastName: user.lastName,
         mustChangePassword: user.mustChangePassword,
         isActive: user.isActive,
@@ -84,7 +99,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const accessToken = await this.signAccessToken({ sub: user.id, role: user.role });
+    const accessToken = await this.signAccessToken({
+      sub: user.id,
+      role: user.role,
+    });
 
     return {
       accessToken,
@@ -101,7 +119,7 @@ export class AuthService {
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.usersService.findById(userId);
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new NotFoundException('User not found');
     }
 
     if (!user.isActive) {

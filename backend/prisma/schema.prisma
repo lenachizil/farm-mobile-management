@@ -13,20 +13,63 @@ enum Role {
   EMPLOYEE
 }
 
+enum SubdivisionType {
+  FIELD
+  BARN
+  WAREHOUSE
+  GREENHOUSE
+  OTHER
+}
+
 model User {
-  id                 String   @id @default(uuid())
-
-  email              String   @unique
+  id                 String    @id @default(uuid())
+  email              String    @unique
   passwordHash       String
-  role               Role     @default(OWNER)
-  mustChangePassword Boolean  @default(false)
-  isActive           Boolean  @default(true)
-
+  role               Role      @default(OWNER)
+  mustChangePassword Boolean   @default(false)
+  isActive           Boolean   @default(true)
   firstName          String
   lastName           String
-  phoneNumber        String   @unique
+  phoneNumber        String    @unique
   birthDate          DateTime
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  farmOwned          Farm?              @relation("OwnerFarm")
+
+  farmId             String?
+  farm               Farm?              @relation("FarmEmployees", fields: [farmId], references: [id])
+
+  subdivisionId      String?
+  subdivision        Subdivision?       @relation("SubdivisionEmployees", fields: [subdivisionId], references: [id])
+}
+
+model Farm {
+  id           String    @id @default(uuid())
+  ownerId      String    @unique
+  name         String
+  address      String
+  areaHa       Float?
+  description  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  owner        User      @relation("OwnerFarm", fields: [ownerId], references: [id])
+  employees    User[]    @relation("FarmEmployees")
+  subdivisions Subdivision[]
+}
+
+model Subdivision {
+  id        String          @id @default(uuid())
+  farmId    String
+  name      String
+  type      SubdivisionType
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  farm      Farm            @relation(fields: [farmId], references: [id])
+  employees User[]          @relation("SubdivisionEmployees")
+
+  @@unique([farmId, name])
 }

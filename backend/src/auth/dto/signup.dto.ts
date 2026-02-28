@@ -17,7 +17,7 @@ export class SignupDto {
   lastName: string;
 
   @IsString()
-  @Matches(/^[0-9]{10}$/, { message: 'Phone number must be 10 digits' })
+  @Matches(/^[0-9]{8}$/, { message: 'Phone number must be 8 digits' })
   phoneNumber: string;
 
   @IsDateString()

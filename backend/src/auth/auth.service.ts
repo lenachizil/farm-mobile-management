@@ -6,7 +6,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
 import { Role, User } from '@prisma/client';
 
 import { UsersService } from '../users/users.service';
@@ -14,6 +13,7 @@ import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { AuthResponse } from './interfaces/auth-response.interface';
+import { hashPassword, comparePasswords } from '../common/password.util';
 
 @Injectable()
 export class AuthService {
@@ -22,21 +22,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  private async hashPassword(password: string): Promise<string> {
-    return bcrypt.hash(password, 10);
-  }
-
-  private async comparePasswords(
-    password: string,
-    hash: string,
-  ): Promise<boolean> {
-    return bcrypt.compare(password, hash);
-  }
-
-  private signAccessToken(payload: {
-    sub: string;
-    role: Role;
-  }): Promise<string> {
+  private signAccessToken(payload: { sub: string; role: Role }): Promise<string> {
     return this.jwtService.signAsync(payload);
   }
 
@@ -61,14 +47,12 @@ export class AuthService {
       throw new ConflictException('Email already exists');
     }
 
-    const existingPhone = await this.usersService.findByPhone(
-      signupDto.phoneNumber,
-    );
+    const existingPhone = await this.usersService.findByPhone(signupDto.phoneNumber);
     if (existingPhone) {
       throw new ConflictException('Phone number already exists');
     }
 
-    const passwordHash = await this.hashPassword(signupDto.password);
+    const passwordHash = await hashPassword(signupDto.password);
 
     const user = await this.usersService.createOwner({
       email: signupDto.email,
@@ -97,7 +81,7 @@ export class AuthService {
       throw new ForbiddenException('Account is inactive');
     }
 
-    const isPasswordValid = await this.comparePasswords(
+    const isPasswordValid = await comparePasswords(
       loginDto.password,
       user.passwordHash,
     );
@@ -124,7 +108,7 @@ export class AuthService {
       throw new ForbiddenException('Account is inactive');
     }
 
-    const isOldPasswordValid = await this.comparePasswords(
+    const isOldPasswordValid = await comparePasswords(
       dto.oldPassword,
       user.passwordHash,
     );
@@ -133,7 +117,7 @@ export class AuthService {
       throw new UnauthorizedException('Old password is incorrect');
     }
 
-    const newPasswordHash = await this.hashPassword(dto.newPassword);
+    const newPasswordHash = await hashPassword(dto.newPassword);
 
     await this.usersService.updatePassword(user.id, newPasswordHash);
 

@@ -10,11 +10,11 @@ import { RolesGuard } from '../common/roles/roles.guard';
 import { Roles } from '../common/roles/roles.decorator';
 
 @Controller('farms')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.OWNER)
 export class FarmsController {
     constructor(private readonly farmsService: FarmsService) { }
 
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(Role.OWNER)
     @Post()
     createFarm(
         @Req() req: Request & { user: { userId: string; role: Role } },
@@ -23,15 +23,11 @@ export class FarmsController {
         return this.farmsService.createFarm(req.user.userId, dto);
     }
 
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(Role.OWNER)
     @Get('me')
     getMyFarm(@Req() req: Request & { user: { userId: string; role: Role } }) {
         return this.farmsService.getMyFarm(req.user.userId);
     }
 
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(Role.OWNER)
     @Patch('me')
     updateMyFarm(
         @Req() req: Request & { user: { userId: string; role: Role } },

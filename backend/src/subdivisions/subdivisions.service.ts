@@ -2,7 +2,6 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubdivisionDto } from './dto/create-subdivision.dto';
@@ -16,7 +15,6 @@ export class SubdivisionsService {
   async createForMyFarm(ownerId: string, dto: CreateSubdivisionDto) {
     const farm = await this.prisma.farm.findUnique({
       where: { ownerId },
-      select: { id: true },
     });
 
     if (!farm) throw new NotFoundException('Farm not found');
@@ -27,6 +25,7 @@ export class SubdivisionsService {
           farmId: farm.id,
           name: dto.name,
           type: dto.type,
+          isActive: true,
         },
       });
     } catch (e: unknown) {
@@ -45,13 +44,15 @@ export class SubdivisionsService {
   async listForMyFarm(ownerId: string) {
     const farm = await this.prisma.farm.findUnique({
       where: { ownerId },
-      select: { id: true },
     });
 
     if (!farm) throw new NotFoundException('Farm not found');
 
     return this.prisma.subdivision.findMany({
-      where: { farmId: farm.id },
+      where: { 
+        farmId: farm.id,
+        isActive: true,
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -61,17 +62,17 @@ export class SubdivisionsService {
     subdivisionId: string,
     dto: UpdateSubdivisionDto,
   ) {
-    const subdivision = await this.prisma.subdivision.findUnique({
-      where: { id: subdivisionId },
-      select: {
-        id: true,
+    const subdivision = await this.prisma.subdivision.findFirst({
+      where: {
+        id: subdivisionId,
+        isActive: true,
         farm: {
-          select: { ownerId: true },
+          ownerId,
         },
       },
     });
 
-    if (!subdivision || subdivision.farm.ownerId !== ownerId) {
+    if (!subdivision) {
       throw new NotFoundException('Subdivision not found');
     }
 
@@ -92,4 +93,5 @@ export class SubdivisionsService {
       throw e;
     }
   }
+
 }

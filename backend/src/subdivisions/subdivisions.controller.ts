@@ -4,6 +4,7 @@ import {
   Post,
   Get,
   Patch,
+  Delete,
   Req,
   Param,
   UseGuards,
@@ -19,11 +20,11 @@ import { RolesGuard } from '../common/roles/roles.guard';
 import { Roles } from '../common/roles/roles.decorator';
 
 @Controller('farms/me/subdivisions')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.OWNER)
 export class SubdivisionsController {
   constructor(private readonly subdivisionsService: SubdivisionsService) {}
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.OWNER)
   @Post()
   createForMyFarm(
     @Req() req: Request & { user: { userId: string; role: Role } },
@@ -32,8 +33,6 @@ export class SubdivisionsController {
     return this.subdivisionsService.createForMyFarm(req.user.userId, dto);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.OWNER)
   @Get()
   listForMyFarm(
     @Req() req: Request & { user: { userId: string; role: Role } },
@@ -41,8 +40,6 @@ export class SubdivisionsController {
     return this.subdivisionsService.listForMyFarm(req.user.userId);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.OWNER)
   @Patch(':id')
   updateSubdivision(
     @Req() req: Request & { user: { userId: string; role: Role } },

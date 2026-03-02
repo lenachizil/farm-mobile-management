@@ -10,7 +10,6 @@ export class FarmsService {
     async createFarm(ownerId: string, dto: CreateFarmDto) {
         const existing = await this.prisma.farm.findUnique({
             where: { ownerId },
-            select: { id: true },
         });
 
         if (existing) {
@@ -31,6 +30,12 @@ export class FarmsService {
     async getMyFarm(ownerId: string) {
         const farm = await this.prisma.farm.findUnique({
             where: { ownerId },
+            include: {
+                subdivisions: {
+                    where: { isActive: true },
+                    orderBy: { createdAt: 'desc' },
+                },
+            },
         });
 
         if (!farm) throw new NotFoundException('Farm not found');
@@ -51,5 +56,4 @@ export class FarmsService {
             data: dto,
         });
     }
-
 }

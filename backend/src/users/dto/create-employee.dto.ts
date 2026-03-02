@@ -1,11 +1,17 @@
-import { IsEmail, IsISO8601, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsDateString,
+  IsString,
+  MinLength,
+  Matches,
+} from 'class-validator';
 
 export class CreateEmployeeDto {
   @IsEmail()
   email: string;
 
   @IsString()
-  @MinLength(6)
+  @MinLength(8, { message: 'Password must be at least 8 characters' })
   initialPassword: string;
 
   @IsString()
@@ -15,9 +21,10 @@ export class CreateEmployeeDto {
   lastName: string;
 
   @IsString()
+  @Matches(/^[0-9]{8}$/, { message: 'Phone number must be 8 digits' })
   phoneNumber: string;
 
-  @IsISO8601()
+  @IsDateString()
   birthDate: string;
 
   @IsString()

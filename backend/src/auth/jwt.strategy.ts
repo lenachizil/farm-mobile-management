@@ -3,6 +3,8 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
+import { JwtPayload } from './interfaces/jwt-payload.interface';
+import { AuthUser } from '../common/types/auth-user.type';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -13,20 +15,21 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET') ?? 'default-secret-change-me',
+      secretOrKey:
+        configService.get<string>('JWT_SECRET') ?? 'default-secret-change-me',
     });
   }
 
-  async validate(payload: any) {
+  async validate(payload: JwtPayload): Promise<AuthUser> {
     const user = await this.usersService.findById(payload.sub);
-    
+
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Account is inactive or not found');
     }
 
-    return { 
-      userId: payload.sub, 
-      email: user.email, 
+    return {
+      userId: user.id,
+      email: user.email,
       role: payload.role,
       mustChangePassword: user.mustChangePassword,
     };

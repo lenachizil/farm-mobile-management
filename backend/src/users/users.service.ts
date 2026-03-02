@@ -1,12 +1,9 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma, Role, User } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import { Role, User } from '@prisma/client';
+import { UpdateMeDto } from './dto/update-me.dto';
+import { throwIfPrismaUniqueError } from '../common/prisma-unique.util';
+import { hashPassword } from '../common/password.util';
 
 type CreateUserData = {
   email: string;
@@ -17,33 +14,13 @@ type CreateUserData = {
   birthDate: Date;
 };
 
-type CreateEmployeeForOwnerDto = {
-  ownerId: string;
-  email: string;
-  initialPassword: string;
-  firstName: string;
-  lastName: string;
-  phoneNumber: string;
-  birthDate: Date;
-  subdivisionId: string;
-};
-
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  private createWithRole(
-    role: Role,
-    data: CreateUserData,
-    mustChangePassword: boolean,
-  ): Promise<User> {
+  private createWithRole(role: Role, data: CreateUserData, mustChangePassword: boolean): Promise<User> {
     return this.prisma.user.create({
-      data: {
-        ...data,
-        role,
-        mustChangePassword,
-        isActive: true,
-      },
+      data: { ...data, role, mustChangePassword, isActive: true },
     });
   }
 
@@ -55,71 +32,82 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { email } });
   }
 
-  findById(id: string): Promise<User | null> {
-    return this.prisma.user.findUnique({ where: { id } });
-  }
-
   findByPhone(phoneNumber: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { phoneNumber } });
   }
 
-  updatePassword(id: string, passwordHash: string): Promise<User> {
+  findById(id: string) {
+    return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  updatePassword(id: string, passwordHashValue: string): Promise<User> {
     return this.prisma.user.update({
       where: { id },
-      data: { passwordHash, mustChangePassword: false },
+      data: { passwordHash: passwordHashValue, mustChangePassword: false },
     });
   }
 
-  async createEmployeeForOwnerFarm(
-    data: CreateEmployeeForOwnerDto,
-  ): Promise<User> {
-    const subdivision = await this.prisma.subdivision.findFirst({
-      where: {
-        id: data.subdivisionId,
-        farm: { ownerId: data.ownerId },
+  hashPassword(password: string): Promise<string> {
+    return hashPassword(password);
+  }
+
+  async getMe(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        mustChangePassword: true,
         isActive: true,
+        firstName: true,
+        lastName: true,
+        phoneNumber: true,
+        birthDate: true,
+        farmId: true,
+        subdivisionId: true,
+        createdAt: true,
+        updatedAt: true,
+        subdivision: { select: { id: true, name: true, type: true, isActive: true } },
+        farmOwned: { select: { id: true, name: true } },
       },
-      select: { id: true, farmId: true },
     });
 
-    if (!subdivision) {
-      throw new BadRequestException(
-        'Subdivision not found or does not belong to your farm',
-      );
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async updateMe(userId: string, dto: UpdateMeDto) {
+    if (dto.firstName === undefined && dto.lastName === undefined && dto.phoneNumber === undefined) {
+      throw new BadRequestException('At least one field must be provided');
     }
 
-    const passwordHash = await bcrypt.hash(data.initialPassword, 10);
-
     try {
-      return await this.prisma.user.create({
+      return await this.prisma.user.update({
+        where: { id: userId },
         data: {
-          email: data.email,
-          passwordHash,
-          role: Role.EMPLOYEE,
+          ...(dto.firstName !== undefined && { firstName: dto.firstName }),
+          ...(dto.lastName !== undefined && { lastName: dto.lastName }),
+          ...(dto.phoneNumber !== undefined && { phoneNumber: dto.phoneNumber }),
+        },
+        select: {
+          id: true,
+          email: true,
+          role: true,
           mustChangePassword: true,
           isActive: true,
-          firstName: data.firstName,
-          lastName: data.lastName,
-          phoneNumber: data.phoneNumber,
-          birthDate: data.birthDate,
-          farmId: subdivision.farmId,
-          subdivisionId: data.subdivisionId,
+          firstName: true,
+          lastName: true,
+          phoneNumber: true,
+          birthDate: true,
+          farmId: true,
+          subdivisionId: true,
+          createdAt: true,
+          updatedAt: true,
         },
       });
     } catch (e: unknown) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
-      ) {
-        const field = (e.meta?.target as string[])?.[0];
-        if (field === 'email') {
-          throw new ConflictException('Email already exists');
-        }
-        if (field === 'phoneNumber') {
-          throw new ConflictException('Phone number already exists');
-        }
-        throw new ConflictException('Unique constraint violation');
-      }
+      throwIfPrismaUniqueError(e);
       throw e;
     }
   }

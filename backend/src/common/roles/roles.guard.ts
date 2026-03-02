@@ -7,6 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Role } from '@prisma/client';
 import { ROLES_KEY } from './roles.decorator';
+import { RequestWithUser } from '../types/request-with-user.type';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -20,12 +21,10 @@ export class RolesGuard implements CanActivate {
 
     if (!requiredRoles || requiredRoles.length === 0) return true;
 
-    const req = context.switchToHttp().getRequest();
-    const user = req.user as { userId: string; role: Role } | undefined;
+    const req = context.switchToHttp().getRequest<RequestWithUser>();
+    const user = req.user;
 
-    if (!user?.role) {
-      throw new ForbiddenException('Missing user role');
-    }
+    if (!user?.role) throw new ForbiddenException('Missing user role');
 
     if (!requiredRoles.includes(user.role)) {
       throw new ForbiddenException('Insufficient permissions');

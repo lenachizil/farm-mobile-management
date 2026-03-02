@@ -1,12 +1,8 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubdivisionDto } from './dto/create-subdivision.dto';
 import { UpdateSubdivisionDto } from './dto/update-subdivision.dto';
-import { Prisma } from '@prisma/client';
+import { throwIfSubdivisionNameUniqueError } from '../common/subdivision-unique.util';
 
 @Injectable()
 export class SubdivisionsService {
@@ -15,8 +11,8 @@ export class SubdivisionsService {
   async createForMyFarm(ownerId: string, dto: CreateSubdivisionDto) {
     const farm = await this.prisma.farm.findUnique({
       where: { ownerId },
+      select: { id: true },
     });
-
     if (!farm) throw new NotFoundException('Farm not found');
 
     try {
@@ -29,52 +25,25 @@ export class SubdivisionsService {
         },
       });
     } catch (e: unknown) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'Subdivision name already exists in this farm',
-        );
-      }
+      throwIfSubdivisionNameUniqueError(e);
       throw e;
     }
   }
 
   async listForMyFarm(ownerId: string) {
-    const farm = await this.prisma.farm.findUnique({
-      where: { ownerId },
-    });
-
-    if (!farm) throw new NotFoundException('Farm not found');
-
     return this.prisma.subdivision.findMany({
-      where: { 
-        farmId: farm.id,
-        isActive: true,
-      },
+      where: { farm: { ownerId }, isActive: true },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async updateMySubdivision(
-    ownerId: string,
-    subdivisionId: string,
-    dto: UpdateSubdivisionDto,
-  ) {
+  async updateMySubdivision(ownerId: string, subdivisionId: string, dto: UpdateSubdivisionDto) {
     const subdivision = await this.prisma.subdivision.findFirst({
-      where: {
-        id: subdivisionId,
-        isActive: true,
-        farm: {
-          ownerId,
-        },
-      },
+      where: { id: subdivisionId, farm: { ownerId } },
+      select: { id: true },
     });
 
-    if (!subdivision) {
-      throw new NotFoundException('Subdivision not found');
-    }
+    if (!subdivision) throw new NotFoundException('Subdivision not found');
 
     try {
       return await this.prisma.subdivision.update({
@@ -82,16 +51,8 @@ export class SubdivisionsService {
         data: dto,
       });
     } catch (e: unknown) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'Subdivision name already exists in this farm',
-        );
-      }
+      throwIfSubdivisionNameUniqueError(e);
       throw e;
     }
   }
-
 }

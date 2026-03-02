@@ -6,30 +6,40 @@ import { UpdateEmployeeDto } from './dto/update-employee.dto';
 import { throwIfPrismaUniqueError } from '../common/prisma-unique.util';
 import { hashPassword } from '../common/password.util';
 
+const EMPLOYEE_SELECT = {
+  id: true,
+  email: true,
+  role: true,
+  firstName: true,
+  lastName: true,
+  phoneNumber: true,
+  birthDate: true, 
+  mustChangePassword: true,
+  isActive: true,
+  farmId: true,
+  subdivisionId: true,
+  createdAt: true,
+} as const;
+
 @Injectable()
 export class EmployeesService {
   constructor(private prisma: PrismaService) {}
 
-  private async validateSubdivisionForOwner(subdivisionId: string, ownerId: string) {
-    const subdivision = await this.prisma.subdivision.findFirst({
-      where: { id: subdivisionId, isActive: true, farm: { ownerId } },
-      select: { id: true, farmId: true },
+  private async getFarmForOwner(ownerId: string) {
+    const farm = await this.prisma.farm.findUnique({
+      where: { ownerId },
+      select: { id: true },
     });
-
-    if (!subdivision) {
-      throw new BadRequestException('Subdivision not found or does not belong to your farm');
-    }
-
-    return subdivision;
+    if (!farm) throw new NotFoundException('Farm not found');
+    return farm;
   }
 
-  private async validateSubdivisionForFarm(subdivisionId: string, farmId: string) {
+  private async validateSubdivision(subdivisionId: string, farmId: string) {
     const subdivision = await this.prisma.subdivision.findFirst({
       where: { id: subdivisionId, farmId, isActive: true },
       select: { id: true },
     });
-
-    if (!subdivision) throw new BadRequestException('Invalid subdivision');
+    if (!subdivision) throw new BadRequestException('Invalid or inactive subdivision');
   }
 
   private async findEmployeeForOwner(ownerId: string, employeeId: string): Promise<{ id: string; farmId: string }> {
@@ -45,7 +55,9 @@ export class EmployeesService {
   }
 
   async createEmployeeForOwner(ownerId: string, dto: CreateEmployeeDto) {
-    const subdivision = await this.validateSubdivisionForOwner(dto.subdivisionId, ownerId);
+    const farm = await this.getFarmForOwner(ownerId);
+    await this.validateSubdivision(dto.subdivisionId, farm.id);
+
     const passwordHash = await hashPassword(dto.initialPassword);
 
     try {
@@ -60,22 +72,10 @@ export class EmployeesService {
           lastName: dto.lastName,
           phoneNumber: dto.phoneNumber,
           birthDate: new Date(dto.birthDate),
-          farmId: subdivision.farmId,
+          farmId: farm.id,
           subdivisionId: dto.subdivisionId,
         },
-        select: {
-          id: true,
-          email: true,
-          role: true,
-          firstName: true,
-          lastName: true,
-          phoneNumber: true,
-          mustChangePassword: true,
-          isActive: true,
-          farmId: true,
-          subdivisionId: true,
-          createdAt: true,
-        },
+        select: EMPLOYEE_SELECT,
       });
     } catch (e: unknown) {
       throwIfPrismaUniqueError(e);
@@ -87,17 +87,7 @@ export class EmployeesService {
     return this.prisma.user.findMany({
       where: { role: Role.EMPLOYEE, farm: { ownerId } },
       select: {
-        id: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-        phoneNumber: true,
-        birthDate: true,
-        isActive: true,
-        mustChangePassword: true,
-        createdAt: true,
-        farmId: true,
-        subdivisionId: true,
+        ...EMPLOYEE_SELECT,
         subdivision: { select: { id: true, name: true, type: true, isActive: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -112,7 +102,7 @@ export class EmployeesService {
     const employee = await this.findEmployeeForOwner(ownerId, employeeId);
 
     if (dto.subdivisionId) {
-      await this.validateSubdivisionForFarm(dto.subdivisionId, employee.farmId);
+      await this.validateSubdivision(dto.subdivisionId, employee.farmId);
     }
 
     try {
@@ -122,19 +112,7 @@ export class EmployeesService {
           ...(dto.isActive !== undefined && { isActive: dto.isActive }),
           ...(dto.subdivisionId !== undefined && { subdivisionId: dto.subdivisionId }),
         },
-        select: {
-          id: true,
-          email: true,
-          role: true,
-          firstName: true,
-          lastName: true,
-          phoneNumber: true,
-          mustChangePassword: true,
-          isActive: true,
-          farmId: true,
-          subdivisionId: true,
-          createdAt: true,
-        },
+        select: EMPLOYEE_SELECT,
       });
     } catch (e: unknown) {
       throwIfPrismaUniqueError(e);

@@ -1,0 +1,34 @@
+import React from "react";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
+import { HomeScreen } from "../screens/app/HomeScreen";
+import { ProfileScreen } from "../screens/app/ProfileScreen";
+import { CreateFarmScreen } from "../screens/onboarding/CreateFarmScreen";
+import { SubdivisionsScreen } from "../screens/onboarding/SubdivisionsScreen";
+import { EmployeesScreen } from "../screens/onboarding/EmployeesScreen";
+
+export type AppStackParamList = {
+  Home: undefined;
+  Profile: undefined;
+  CreateFarm: undefined;
+  Subdivisions: undefined;
+  Employees: undefined;
+};
+
+const Stack = createNativeStackNavigator<AppStackParamList>();
+
+export function AppStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Screen name="Profile" component={ProfileScreen} />
+      <Stack.Screen
+        name="CreateFarm"
+        component={CreateFarmScreen}
+        options={{ title: "Create farm" }}
+      />
+      <Stack.Screen name="Subdivisions" component={SubdivisionsScreen} />
+      <Stack.Screen name="Employees" component={EmployeesScreen} />
+    </Stack.Navigator>
+  );
+}

@@ -6,8 +6,8 @@ import { ProfileScreen } from "../screens/app/ProfileScreen";
 import { CreateFarmScreen } from "../screens/onboarding/CreateFarmScreen";
 import { SubdivisionsScreen } from "../screens/onboarding/SubdivisionsScreen";
 import { EmployeesScreen } from "../screens/onboarding/EmployeesScreen";
-import { CreateEmployeeScreen } from '../screens/onboarding/CreateEmployeeScreen';
-
+import { CreateEmployeeScreen } from "../screens/onboarding/CreateEmployeeScreen";
+import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
 
 export type AppStackParamList = {
   Home: undefined;
@@ -16,6 +16,7 @@ export type AppStackParamList = {
   Subdivisions: undefined;
   Employees: undefined;
   CreateEmployee: undefined;
+  ChangePassword: undefined;
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -32,7 +33,16 @@ export function AppStack() {
       />
       <Stack.Screen name="Subdivisions" component={SubdivisionsScreen} />
       <Stack.Screen name="Employees" component={EmployeesScreen} />
-      <Stack.Screen name="CreateEmployee" component={CreateEmployeeScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name="CreateEmployee"
+        component={CreateEmployeeScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="ChangePassword"
+        component={ChangePasswordScreen}
+        options={{ headerShown: false }}
+      />
     </Stack.Navigator>
   );
 }

@@ -1,29 +1,29 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Screen } from '../../components/layout/Screen';
-import { AuthHeader } from '../../components/auth/AuthHeader';
-import { FormScreen } from '../../components/auth/FormScreen';
-import { AppInput } from '../../components/ui/AppInput';
-import { AppButton } from '../../components/ui/AppButton';
-import { DateField } from '../../components/ui/DateField';
-import { colors } from '../../theme/colors';
+import { Screen } from "../../components/layout/Screen";
+import { AuthHeader } from "../../components/auth/AuthHeader";
+import { FormScreen } from "../../components/layout/FormScreen";
+import { AppInput } from "../../components/ui/AppInput";
+import { AppButton } from "../../components/ui/AppButton";
+import { DateField } from "../../components/ui/DateField";
+import { colors } from "../../theme/colors";
 
 function onlyDigits(s: string) {
-  return s.replace(/\D/g, '');
+  return s.replace(/\D/g, "");
 }
 
 export function SignupScreen({ navigation }: any) {
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
 
   const [birthDate, setBirthDate] = useState<Date | null>(null);
 
-  const [email, setEmail] = useState('');
-  const [phoneRaw, setPhoneRaw] = useState('');
+  const [email, setEmail] = useState("");
+  const [phoneRaw, setPhoneRaw] = useState("");
 
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
 
   const phone = useMemo(() => onlyDigits(phoneRaw).slice(0, 8), [phoneRaw]);
 
@@ -118,23 +118,23 @@ export function SignupScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  row2: { flexDirection: 'row', gap: 12 },
+  row2: { flexDirection: "row", gap: 12 },
   col: { flex: 1 },
 
   bottomLine: {
     marginTop: 6,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
   },
   bottomText: {
-    fontFamily: 'DMSans_400Regular',
+    fontFamily: "DMSans_400Regular",
     fontSize: 13,
     color: colors.muted,
     marginRight: 6,
   },
   bottomLink: {
-    fontFamily: 'DMSans_600SemiBold',
+    fontFamily: "DMSans_600SemiBold",
     fontSize: 13,
     color: colors.sageDark,
   },

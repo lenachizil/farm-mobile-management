@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
 import { AuthHeader } from "../../components/auth/AuthHeader";
-import { FormScreen } from "../../components/auth/FormScreen";
+import { FormScreen } from "../../components/layout/FormScreen";
 import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { DateField } from "../../components/ui/DateField";

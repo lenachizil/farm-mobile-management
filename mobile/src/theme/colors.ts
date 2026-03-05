@@ -16,4 +16,9 @@ export const colors = {
   bg: "#F7F3EE",
   text: "#1D2B1F",
   muted: "#97A69A",
+
+  strengthWeak: "#D9534F",
+  strengthMedium: "#D7A53D",
+  strengthGood: "#4C7A5B",
+  strengthStrong: "#2F6A46",
 };

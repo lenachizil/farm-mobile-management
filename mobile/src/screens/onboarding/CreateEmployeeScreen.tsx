@@ -6,6 +6,7 @@ import { AuthHeader } from "../../components/auth/AuthHeader";
 import { FormScreen } from "../../components/auth/FormScreen";
 import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
+import { DateField } from "../../components/ui/DateField";
 import { SelectField } from "../../components/ui/SelectField";
 import { colors } from "../../theme/colors";
 
@@ -27,6 +28,7 @@ function onlyDigits(s: string) {
 export function CreateEmployeeScreen({ navigation }: any) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [birthDate, setBirthDate] = useState<Date | null>(null);
 
   const [email, setEmail] = useState("");
   const [phoneRaw, setPhoneRaw] = useState("");
@@ -40,9 +42,10 @@ export function CreateEmployeeScreen({ navigation }: any) {
   const canSubmit =
     firstName.trim().length > 0 &&
     lastName.trim().length > 0 &&
+    birthDate !== null &&
     email.trim().length > 0 &&
     phone.length === 8 &&
-    subdivisionId !== null
+    subdivisionId !== null &&
     initialPassword.length >= 6;
 
   return (
@@ -68,6 +71,13 @@ export function CreateEmployeeScreen({ navigation }: any) {
             />
           </View>
         </View>
+
+        <DateField
+          label="Data nașterii"
+          value={birthDate}
+          onChange={setBirthDate}
+          maximumDate={new Date()}
+        />
 
         <AppInput
           label="Adresă email"

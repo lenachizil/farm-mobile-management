@@ -1,36 +1,69 @@
-import React from 'react';
-import { StyleSheet, Text, TextInput, View, TextInputProps } from 'react-native';
-import { colors } from '../../theme/colors';
+import React from "react";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  TextInputProps,
+} from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { colors } from "../../theme/colors";
 
-type Props = TextInputProps & { label?: string };
+type Props = TextInputProps & {
+  label?: string;
+  leftIcon?: keyof typeof MaterialCommunityIcons.glyphMap;
+};
 
-export function AppInput({ label, style, ...rest }: Props) {
+export function AppInput({ label, leftIcon, style, ...rest }: Props) {
   return (
     <View style={{ gap: 6 }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TextInput
-        placeholderTextColor={colors.muted}
-        style={[styles.input, style]}
-        {...rest}
-      />
+
+      <View style={styles.inputWrapper}>
+        {leftIcon ? (
+          <MaterialCommunityIcons
+            name={leftIcon}
+            size={18}
+            color={colors.inkSoft}
+            style={styles.icon}
+          />
+        ) : null}
+
+        <TextInput
+          placeholderTextColor={colors.muted}
+          style={[styles.input, style]}
+          {...rest}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   label: {
-    fontFamily: 'DMSans_500Medium',
+    fontFamily: "DMSans_500Medium",
     fontSize: 13,
     color: colors.inkSoft,
   },
-  input: {
-    height: 48,
+
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
     borderRadius: 14,
     borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.warmWhite,
     paddingHorizontal: 14,
-    fontFamily: 'DMSans_400Regular',
+    height: 48,
+  },
+
+  icon: {
+    marginRight: 8,
+  },
+
+  input: {
+    flex: 1,
+    fontFamily: "DMSans_400Regular",
     color: colors.ink,
   },
 });

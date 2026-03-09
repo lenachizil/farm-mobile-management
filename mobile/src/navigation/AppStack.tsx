@@ -9,15 +9,24 @@ import { SubdivisionsScreen } from "../screens/onboarding/SubdivisionsScreen";
 import { EmployeesScreen } from "../screens/onboarding/EmployeesScreen";
 import { CreateEmployeeScreen } from "../screens/onboarding/CreateEmployeeScreen";
 import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
+import { FarmOverviewScreen } from "../screens/onboarding/FarmOverviewScreen";
+import { EditFarmScreen } from "../screens/onboarding/EditFarmScreen";
 
 export type AppStackParamList = {
   Home: undefined;
+
   Profile: undefined;
   EditProfile: undefined;
+
   CreateFarm: undefined;
+  FarmOverview: undefined;
+  EditFarm: undefined;
+
   Subdivisions: undefined;
+
   Employees: undefined;
   CreateEmployee: undefined;
+
   ChangePassword: undefined;
 };
 
@@ -40,7 +49,18 @@ export function AppStack() {
       <Stack.Screen
         name="CreateFarm"
         component={CreateFarmScreen}
-        options={{ title: "Create farm" }}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="FarmOverview"
+        component={FarmOverviewScreen}
+        options={{ headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="EditFarm"
+        component={EditFarmScreen}
+        options={{ headerShown: false }}
       />
       <Stack.Screen name="Subdivisions" component={SubdivisionsScreen} />
       <Stack.Screen name="Employees" component={EmployeesScreen} />

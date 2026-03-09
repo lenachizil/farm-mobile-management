@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -65,33 +64,31 @@ export function ChangePasswordScreen({ navigation }: any) {
   const canSubmit = currentPassword.length > 0 && hints.minLen && confirmOk;
 
   const onSubmit = async () => {
-    // await changePassword({ currentPassword, newPassword }).unwrap()
+    // TODO:
+    // await changePassword({
+    //   currentPassword,
+    //   newPassword,
+    // }).unwrap()
   };
 
   return (
     <Screen>
       <FormScreen>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Schimbă parola</Text>
-            <Text style={styles.subtitle}>Securizează-ți contul</Text>
-          </View>
-          <View style={styles.iconBubble}>
-            <MaterialCommunityIcons
-              name="account-outline"
-              size={20}
-              color={colors.inkSoft}
-            />
-          </View>
+        <View style={styles.headerBlock}>
+          <Text style={styles.title}>Schimbă parola</Text>
+          <Text style={styles.subtitle}>Securizează-ți contul</Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Cerințe parolă</Text>
+
           <RequirementRow ok={hints.minLen} text="Minim 8 caractere" />
+
           <RequirementRow
             ok={hints.hasUpper && hints.hasDigit}
             text="O literă mare și o cifră"
           />
+
           <RequirementRow
             ok={hints.hasSpecial}
             text="Un caracter special (recomandat)"
@@ -157,10 +154,8 @@ export function ChangePasswordScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
+  headerBlock: {
+    gap: 2,
   },
   title: {
     fontFamily: "Fraunces_300Light",
@@ -169,21 +164,9 @@ const styles = StyleSheet.create({
     lineHeight: 34,
   },
   subtitle: {
-    marginTop: 2,
     fontFamily: "DMSans_400Regular",
     fontSize: 14,
     color: colors.inkSoft,
-  },
-
-  iconBubble: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.warmWhite,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
 
   card: {
@@ -214,17 +197,30 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1.5,
   },
-  reqIconOk: { borderColor: colors.sageDark },
-  reqIconOff: { borderColor: colors.border },
-  reqIconText: { fontSize: 9, lineHeight: 11 },
-  reqIconTextOk: { color: colors.sageDark },
-  reqIconTextOff: { color: colors.border },
+  reqIconOk: {
+    borderColor: colors.sageDark,
+  },
+  reqIconOff: {
+    borderColor: colors.border,
+  },
+  reqIconText: {
+    fontSize: 9,
+    lineHeight: 11,
+  },
+  reqIconTextOk: {
+    color: colors.sageDark,
+  },
+  reqIconTextOff: {
+    color: colors.border,
+  },
   reqText: {
     fontFamily: "DMSans_400Regular",
     color: colors.inkSoft,
     fontSize: 13,
   },
-  reqTextMuted: { opacity: 0.6 },
+  reqTextMuted: {
+    opacity: 0.6,
+  },
 
   barsRow: {
     flexDirection: "row",

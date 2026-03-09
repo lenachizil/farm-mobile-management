@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { HomeScreen } from "../screens/app/HomeScreen";
 import { ProfileScreen } from "../screens/app/ProfileScreen";
+import { EditProfileScreen } from "../screens/app/EditProfileScreen";
 import { CreateFarmScreen } from "../screens/onboarding/CreateFarmScreen";
 import { SubdivisionsScreen } from "../screens/onboarding/SubdivisionsScreen";
 import { EmployeesScreen } from "../screens/onboarding/EmployeesScreen";
@@ -12,6 +13,7 @@ import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
 export type AppStackParamList = {
   Home: undefined;
   Profile: undefined;
+  EditProfile: undefined;
   CreateFarm: undefined;
   Subdivisions: undefined;
   Employees: undefined;
@@ -25,7 +27,16 @@ export function AppStack() {
   return (
     <Stack.Navigator>
       <Stack.Screen name="Home" component={HomeScreen} />
-      <Stack.Screen name="Profile" component={ProfileScreen} />
+      <Stack.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="EditProfile"
+        component={EditProfileScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen
         name="CreateFarm"
         component={CreateFarmScreen}

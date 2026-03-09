@@ -18,7 +18,6 @@ const MOCK_FARM = {
     { id: "s3", name: "Depozit", type: "WAREHOUSE", isActive: true },
     { id: "s4", name: "Seră", type: "GREENHOUSE", isActive: true },
   ],
-  // stats (vor veni din alte endpoint-uri)
   _count: { animals: 124, employees: 6 },
 };
 
@@ -141,7 +140,17 @@ export function FarmOverviewScreen({ navigation }: any) {
         <View style={styles.card}>
           {farm.subdivisions.map((sub, index) => (
             <React.Fragment key={sub.id}>
-              <View style={styles.subRow}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.subRow,
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() =>
+                  navigation.navigate("SubdivisionDetail", {
+                    subdivisionId: sub.id,
+                  })
+                }
+              >
                 <View style={styles.subIcon}>
                   <MaterialCommunityIcons
                     name={
@@ -163,7 +172,7 @@ export function FarmOverviewScreen({ navigation }: any) {
                   size={18}
                   color={colors.inkPale}
                 />
-              </View>
+              </Pressable>
               {index < farm.subdivisions.length - 1 && (
                 <View style={styles.divider} />
               )}
@@ -183,7 +192,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
 
-  // Farm header
   farmHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -220,18 +228,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.inkSoft,
   },
-  headerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: colors.warmWhite,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
 
-  // Stats
   statsRow: {
     flexDirection: "row",
     gap: 10,
@@ -259,7 +256,6 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
 
-  // Section header
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -277,7 +273,6 @@ const styles = StyleSheet.create({
     color: colors.sageDark,
   },
 
-  // Card
   card: {
     backgroundColor: colors.warmWhite,
     borderRadius: 16,
@@ -291,7 +286,6 @@ const styles = StyleSheet.create({
     marginLeft: 16,
   },
 
-  // Info row
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -313,7 +307,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  // Edit farm button
   editFarmBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -334,7 +327,6 @@ const styles = StyleSheet.create({
     color: colors.sageDark,
   },
 
-  // Subdivision row
   subRow: {
     flexDirection: "row",
     alignItems: "center",

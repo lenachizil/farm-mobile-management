@@ -5,12 +5,15 @@ import { HomeScreen } from "../screens/app/HomeScreen";
 import { ProfileScreen } from "../screens/app/ProfileScreen";
 import { EditProfileScreen } from "../screens/app/EditProfileScreen";
 import { CreateFarmScreen } from "../screens/onboarding/CreateFarmScreen";
-import { SubdivisionsScreen } from "../screens/onboarding/SubdivisionsScreen";
+import { SubdivisionsListScreen } from "../screens/onboarding/SubdivisionsListScreen";
 import { EmployeesScreen } from "../screens/onboarding/EmployeesScreen";
 import { CreateEmployeeScreen } from "../screens/onboarding/CreateEmployeeScreen";
 import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
 import { FarmOverviewScreen } from "../screens/onboarding/FarmOverviewScreen";
 import { EditFarmScreen } from "../screens/onboarding/EditFarmScreen";
+import { CreateSubdivisionScreen } from "../screens/onboarding/CreateSubdivisionScreen";
+import { EditSubdivisionScreen } from "../screens/onboarding/EditSubdivisionScreen";
+import { SubdivisionDetailScreen } from "../screens/onboarding/SubdivisionDetailScreen";
 
 export type AppStackParamList = {
   Home: undefined;
@@ -23,6 +26,9 @@ export type AppStackParamList = {
   EditFarm: undefined;
 
   Subdivisions: undefined;
+  CreateSubdivision: undefined;
+  EditSubdivision: { subdivisionId: string };
+  SubdivisionDetail: { subdivisionId: string };
 
   Employees: undefined;
   CreateEmployee: undefined;
@@ -62,7 +68,26 @@ export function AppStack() {
         component={EditFarmScreen}
         options={{ headerShown: false }}
       />
-      <Stack.Screen name="Subdivisions" component={SubdivisionsScreen} />
+      <Stack.Screen
+        name="Subdivisions"
+        component={SubdivisionsListScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="CreateSubdivision"
+        component={CreateSubdivisionScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="EditSubdivision"
+        component={EditSubdivisionScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="SubdivisionDetail"
+        component={SubdivisionDetailScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen name="Employees" component={EmployeesScreen} />
       <Stack.Screen
         name="CreateEmployee"

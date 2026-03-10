@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -8,9 +8,47 @@ import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { colors } from "../../theme/colors";
 
+import { useLoginMutation } from "../../features/auth/authApi";
+import { saveAccessToken } from "../../features/auth/authStorage";
+import { setCredentials } from "../../features/auth/authSlice";
+import { useAppDispatch } from "../../store/hooks";
+
 export function LoginScreen({ navigation }: any) {
+  const dispatch = useAppDispatch();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const [login, { isLoading }] = useLoginMutation();
+
+  const handleLogin = async () => {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert("Date lipsă", "Introdu emailul și parola.");
+      return;
+    }
+
+    try {
+      const response = await login({
+        email: email.trim(),
+        password,
+      }).unwrap();
+
+      await saveAccessToken(response.accessToken);
+      dispatch(setCredentials(response));
+    } catch (error: any) {
+      let message = "Autentificarea a eșuat. Încearcă din nou.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
+  };
 
   return (
     <Screen>
@@ -35,8 +73,8 @@ export function LoginScreen({ navigation }: any) {
         />
 
         <AppButton
-          title="Autentificare"
-          onPress={() => navigation.replace("App")}
+          title={isLoading ? "Se autentifică..." : "Autentificare"}
+          onPress={handleLogin}
         />
 
         <View style={styles.ownerLine}>

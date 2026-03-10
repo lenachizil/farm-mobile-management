@@ -1,10 +1,4 @@
-import {
-  Body,
-  Controller,
-  Post,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Post, UseGuards, Req } from '@nestjs/common';
 import { Request } from 'express';
 
 import { AuthService } from './auth.service';
@@ -31,10 +25,13 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('change-password')
-  changePassword(
-    @Req() req: RequestWithUser,
-    @Body() dto: ChangePasswordDto,
-  ) {
+  changePassword(@Req() req: RequestWithUser, @Body() dto: ChangePasswordDto) {
     return this.authService.changePassword(req.user.userId, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('logout')
+  logout(@Req() req: RequestWithUser) {
+    return this.authService.logout(req.user.userId);
   }
 }

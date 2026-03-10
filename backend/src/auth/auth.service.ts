@@ -22,7 +22,10 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  private signAccessToken(payload: { sub: string; role: Role }): Promise<string> {
+  private signAccessToken(payload: {
+    sub: string;
+    role: Role;
+  }): Promise<string> {
     return this.jwtService.signAsync(payload);
   }
 
@@ -47,7 +50,9 @@ export class AuthService {
       throw new ConflictException('Email already exists');
     }
 
-    const existingPhone = await this.usersService.findByPhone(signupDto.phoneNumber);
+    const existingPhone = await this.usersService.findByPhone(
+      signupDto.phoneNumber,
+    );
     if (existingPhone) {
       throw new ConflictException('Phone number already exists');
     }
@@ -122,5 +127,15 @@ export class AuthService {
     await this.usersService.updatePassword(user.id, newPasswordHash);
 
     return { message: 'Password changed successfully' };
+  }
+
+  async logout(userId: string) {
+    const user = await this.usersService.findById(userId);
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Account is inactive or not found');
+    }
+
+    return { message: 'Logged out successfully' };
   }
 }

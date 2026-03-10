@@ -6,17 +6,17 @@ import { HomeOwnerScreen } from "../screens/app/HomeOwnerScreen";
 import { HomeEmployeeScreen } from "../screens/app/HomeEmployeeScreen";
 import { ProfileScreen } from "../screens/app/ProfileScreen";
 import { EditProfileScreen } from "../screens/app/EditProfileScreen";
-import { CreateFarmScreen } from "../screens/onboarding/CreateFarmScreen";
-import { SubdivisionsListScreen } from "../screens/onboarding/SubdivisionsListScreen";
-import { CreateEmployeeScreen } from "../screens/onboarding/CreateEmployeeScreen";
+import { CreateFarmScreen } from "../screens/farms/CreateFarmScreen";
+import { SubdivisionsListScreen } from "../screens/subdivisions/SubdivisionsListScreen";
+import { CreateEmployeeScreen } from "../screens/employees/CreateEmployeeScreen";
 import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
-import { FarmOverviewScreen } from "../screens/onboarding/FarmOverviewScreen";
-import { EditFarmScreen } from "../screens/onboarding/EditFarmScreen";
-import { CreateSubdivisionScreen } from "../screens/onboarding/CreateSubdivisionScreen";
-import { EditSubdivisionScreen } from "../screens/onboarding/EditSubdivisionScreen";
-import { SubdivisionDetailScreen } from "../screens/onboarding/SubdivisionDetailScreen";
-import { EmployeesListScreen } from "../screens/onboarding/EmployeesListScreen";
-import { EditEmployeeScreen } from "../screens/onboarding/EditEmployeeScreen";
+import { FarmOverviewScreen } from "../screens/farms/FarmOverviewScreen";
+import { EditFarmScreen } from "../screens/farms/EditFarmScreen";
+import { CreateSubdivisionScreen } from "../screens/subdivisions/CreateSubdivisionScreen";
+import { EditSubdivisionScreen } from "../screens/subdivisions/EditSubdivisionScreen";
+import { SubdivisionDetailScreen } from "../screens/subdivisions/SubdivisionDetailScreen";
+import { EmployeesListScreen } from "../screens/employees/EmployeesListScreen";
+import { EditEmployeeScreen } from "../screens/employees/EditEmployeeScreen";
 
 export type AppStackParamList = {
   Home: undefined;

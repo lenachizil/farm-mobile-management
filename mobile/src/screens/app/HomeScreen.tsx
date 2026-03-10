@@ -6,6 +6,16 @@ export function HomeScreen({ navigation }: any) {
     <View style={{ padding: 16, gap: 12 }}>
       <Text style={{ fontSize: 22, fontWeight: "700" }}>Home</Text>
 
+      <Button
+        title="Home Owner"
+        onPress={() => navigation.navigate("HomeOwner")}
+      />
+
+      <Button
+        title="Home Employee"
+        onPress={() => navigation.navigate("HomeEmployee")}
+      />
+
       {/* FARM */}
       <Button
         title="Create Farm"
@@ -39,10 +49,7 @@ export function HomeScreen({ navigation }: any) {
       />
 
       {/* USER */}
-      <Button
-        title="Profile"
-        onPress={() => navigation.navigate("Profile")}
-      />
+      <Button title="Profile" onPress={() => navigation.navigate("Profile")} />
 
       {/* AUTH */}
       <Button

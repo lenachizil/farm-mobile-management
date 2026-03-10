@@ -2,6 +2,8 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { HomeScreen } from "../screens/app/HomeScreen";
+import { HomeOwnerScreen } from "../screens/app/HomeOwnerScreen";
+import { HomeEmployeeScreen } from "../screens/app/HomeEmployeeScreen";
 import { ProfileScreen } from "../screens/app/ProfileScreen";
 import { EditProfileScreen } from "../screens/app/EditProfileScreen";
 import { CreateFarmScreen } from "../screens/onboarding/CreateFarmScreen";
@@ -18,6 +20,8 @@ import { EditEmployeeScreen } from "../screens/onboarding/EditEmployeeScreen";
 
 export type AppStackParamList = {
   Home: undefined;
+  HomeOwner: undefined;
+  HomeEmployee: undefined;
 
   Profile: undefined;
   EditProfile: undefined;
@@ -44,6 +48,17 @@ export function AppStack() {
   return (
     <Stack.Navigator>
       <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Screen
+        name="HomeOwner"
+        component={HomeOwnerScreen}
+        options={{ headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="HomeEmployee"
+        component={HomeEmployeeScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen
         name="Profile"
         component={ProfileScreen}

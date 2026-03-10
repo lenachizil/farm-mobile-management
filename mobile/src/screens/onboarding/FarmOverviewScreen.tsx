@@ -4,7 +4,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
 
-// --- Mock data ---
 const MOCK_FARM = {
   id: "farm-1",
   name: "Ferma Codru",
@@ -37,12 +36,26 @@ const SUBDIVISION_TYPE_ICON: Record<string, string> = {
   OTHER: "dots-horizontal",
 };
 
-function StatCard({ label, value }: { label: string; value: string | number }) {
+function StatCard({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value: string | number;
+  onPress?: () => void;
+}) {
   return (
-    <View style={styles.statCard}>
+    <Pressable
+      style={({ pressed }) => [
+        styles.statCard,
+        pressed && onPress && styles.statCardPressed,
+      ]}
+      onPress={onPress}
+    >
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -82,11 +95,19 @@ export function FarmOverviewScreen({ navigation }: any) {
           </View>
         </View>
 
-        {/* Stats */}
+        {/* Stats — sectoare și angajați sunt apasabile */}
         <View style={styles.statsRow}>
           <StatCard label="ANIMALE" value={farm._count.animals} />
-          <StatCard label="SECTOARE" value={farm.subdivisions.length} />
-          <StatCard label="ANGAJAȚI" value={farm._count.employees} />
+          <StatCard
+            label="SECTOARE"
+            value={farm.subdivisions.length}
+            onPress={() => navigation.navigate("Subdivisions")}
+          />
+          <StatCard
+            label="ANGAJAȚI"
+            value={farm._count.employees}
+            onPress={() => navigation.navigate("Employees")}
+          />
         </View>
 
         {/* Farm details */}
@@ -208,10 +229,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  farmHeaderInfo: {
-    flex: 1,
-    gap: 3,
-  },
+  farmHeaderInfo: { flex: 1, gap: 3 },
   farmName: {
     fontFamily: "Fraunces_300Light",
     fontSize: 20,
@@ -229,10 +247,7 @@ const styles = StyleSheet.create({
     color: colors.inkSoft,
   },
 
-  statsRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
+  statsRow: { flexDirection: "row", gap: 10 },
   statCard: {
     flex: 1,
     backgroundColor: colors.warmWhite,
@@ -243,6 +258,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
+  statCardPressed: { backgroundColor: colors.border },
   statLabel: {
     fontFamily: "DMSans_500Medium",
     fontSize: 10,
@@ -318,9 +334,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingVertical: 14,
   },
-  editFarmBtnPressed: {
-    backgroundColor: colors.border,
-  },
+  editFarmBtnPressed: { backgroundColor: colors.border },
   editFarmBtnText: {
     fontFamily: "DMSans_500Medium",
     fontSize: 15,

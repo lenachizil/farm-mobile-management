@@ -1,0 +1,353 @@
+import React, { useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+
+import { Screen } from "../../components/layout/Screen";
+import { FormScreen } from "../../components/layout/FormScreen";
+import { AppButton } from "../../components/ui/AppButton";
+import { colors } from "../../theme/colors";
+
+// Mock subdivisions — înlocuiești cu date reale din GET /farms/me/subdivisions
+const MOCK_SUBDIVISIONS = [
+  { id: "s1", name: "Sector A – Bovine" },
+  { id: "s2", name: "Sector B – Ovine" },
+  { id: "s3", name: "Depozit Nord" },
+];
+
+function getInitials(firstName: string, lastName: string) {
+  return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
+}
+
+function SubdivisionPicker({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = MOCK_SUBDIVISIONS.find((s) => s.id === value);
+
+  return (
+    <View style={pickerStyles.wrap}>
+      <Text style={pickerStyles.label}>Sector asignat</Text>
+      <Pressable
+        style={pickerStyles.trigger}
+        onPress={() => setOpen((p) => !p)}
+      >
+        <Text style={[pickerStyles.triggerText, !selected && pickerStyles.placeholder]}>
+          {selected ? selected.name : "Selectează sectorul"}
+        </Text>
+        <MaterialCommunityIcons
+          name={open ? "chevron-up" : "chevron-right"}
+          size={18}
+          color={colors.inkPale}
+        />
+      </Pressable>
+      {open && (
+        <View style={pickerStyles.dropdown}>
+          {MOCK_SUBDIVISIONS.map((sub, index) => (
+            <React.Fragment key={sub.id}>
+              <Pressable
+                style={({ pressed }) => [
+                  pickerStyles.option,
+                  pressed && pickerStyles.optionPressed,
+                  sub.id === value && pickerStyles.optionSelected,
+                ]}
+                onPress={() => {
+                  onChange(sub.id);
+                  setOpen(false);
+                }}
+              >
+                <Text
+                  style={[
+                    pickerStyles.optionText,
+                    sub.id === value && pickerStyles.optionTextSelected,
+                  ]}
+                >
+                  {sub.name}
+                </Text>
+                {sub.id === value && (
+                  <MaterialCommunityIcons name="check" size={16} color={colors.sage} />
+                )}
+              </Pressable>
+              {index < MOCK_SUBDIVISIONS.length - 1 && (
+                <View style={pickerStyles.divider} />
+              )}
+            </React.Fragment>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function EditEmployeeScreen({ navigation, route }: any) {
+  // Datele vin prin route.params.employee (din lista sau după creare)
+  const employee = route?.params?.employee ?? {
+    id: "e1",
+    firstName: "Petru",
+    lastName: "Cazacu",
+    email: "petru.cazacu@ferma.md",
+    isActive: true,
+    subdivisionId: "s1",
+  };
+
+  const [subdivisionId, setSubdivisionId] = useState<string | null>(
+    employee.subdivisionId ?? null,
+  );
+  const [isActive, setIsActive] = useState<boolean>(employee.isActive);
+
+  const isDirty =
+    subdivisionId !== employee.subdivisionId ||
+    isActive !== employee.isActive;
+
+  const canSubmit = isDirty;
+
+  const onSubmit = async () => {
+    // await updateEmployee({ id: employee.id, subdivisionId, isActive }).unwrap()
+    navigation.goBack();
+  };
+
+  return (
+    <Screen>
+      <FormScreen>
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>Editare angajat</Text>
+            <Text style={styles.subtitle}>
+              {employee.firstName} {employee.lastName}
+            </Text>
+          </View>
+        </View>
+
+        {/* Avatar */}
+        <View style={styles.avatarSection}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {getInitials(employee.firstName, employee.lastName)}
+            </Text>
+          </View>
+        </View>
+
+        {/* Readonly: Prenume */}
+        <View style={styles.readonlyWrap}>
+          <Text style={styles.readonlyLabel}>Prenume</Text>
+          <View style={styles.readonlyField}>
+            <Text style={styles.readonlyValue}>{employee.firstName}</Text>
+            <MaterialCommunityIcons name="lock-outline" size={14} color={colors.inkPale} />
+          </View>
+        </View>
+
+        {/* Readonly: Nume */}
+        <View style={styles.readonlyWrap}>
+          <Text style={styles.readonlyLabel}>Nume</Text>
+          <View style={styles.readonlyField}>
+            <Text style={styles.readonlyValue}>{employee.lastName}</Text>
+            <MaterialCommunityIcons name="lock-outline" size={14} color={colors.inkPale} />
+          </View>
+        </View>
+
+        {/* Readonly: Email */}
+        <View style={styles.readonlyWrap}>
+          <Text style={styles.readonlyLabel}>Email</Text>
+          <View style={styles.readonlyField}>
+            <Text style={styles.readonlyValue}>{employee.email}</Text>
+            <MaterialCommunityIcons name="lock-outline" size={14} color={colors.inkPale} />
+          </View>
+        </View>
+
+        {/* Editable: Sector */}
+        <SubdivisionPicker value={subdivisionId} onChange={setSubdivisionId} />
+
+        {/* Toggle isActive */}
+        <View style={styles.toggleCard}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.toggleLabel}>Cont activ</Text>
+            <Text style={styles.toggleHint}>
+              Dezactivarea blochează accesul la aplicație
+            </Text>
+          </View>
+          <Switch
+            value={isActive}
+            onValueChange={setIsActive}
+            trackColor={{ false: colors.border, true: colors.sage }}
+            thumbColor={colors.warmWhite}
+          />
+        </View>
+
+        <AppButton
+          title="Salvează modificările"
+          onPress={onSubmit}
+          disabled={!canSubmit}
+        />
+
+        <View style={styles.bottomLine}>
+          <Pressable onPress={() => navigation.goBack()}>
+            <Text style={styles.bottomLink}>Înapoi</Text>
+          </Pressable>
+        </View>
+      </FormScreen>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  title: {
+    fontFamily: "Fraunces_300Light",
+    fontSize: 28,
+    color: colors.ink,
+    lineHeight: 34,
+  },
+  subtitle: {
+    marginTop: 2,
+    fontFamily: "DMSans_400Regular",
+    fontSize: 14,
+    color: colors.inkSoft,
+  },
+
+  avatarSection: {
+    alignItems: "center",
+    marginVertical: 4,
+  },
+  avatar: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 24,
+    color: colors.sageDark,
+  },
+
+  readonlyWrap: { gap: 6 },
+  readonlyLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.inkSoft,
+  },
+  readonlyField: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    opacity: 0.7,
+  },
+  readonlyValue: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 15,
+    color: colors.inkSoft,
+  },
+
+  toggleCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  toggleLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 15,
+    color: colors.ink,
+  },
+  toggleHint: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    color: colors.inkSoft,
+    marginTop: 2,
+  },
+
+  bottomLine: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 4,
+  },
+  bottomLink: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 13,
+    color: colors.sageDark,
+  },
+});
+
+const pickerStyles = StyleSheet.create({
+  wrap: { gap: 6 },
+  label: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.inkSoft,
+  },
+  trigger: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  triggerText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 15,
+    color: colors.ink,
+  },
+  placeholder: { color: colors.inkPale },
+  dropdown: {
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    overflow: "hidden",
+    marginTop: -4,
+  },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  optionPressed: { backgroundColor: colors.border },
+  optionSelected: { backgroundColor: "#EEF5F0" },
+  optionText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 15,
+    color: colors.ink,
+  },
+  optionTextSelected: {
+    fontFamily: "DMSans_600SemiBold",
+    color: colors.sageDark,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginLeft: 14,
+  },
+});

@@ -17,12 +17,14 @@ import { clearCredentials } from "../../features/auth/authSlice";
 import { useAppDispatch } from "../../store/hooks";
 import { baseApi } from "../../api/baseApi";
 
-// --- Helpers ---
 function getInitials(firstName: string, lastName: string) {
   return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
 }
 
-function formatDate(date: Date) {
+function formatDate(dateString?: string | null) {
+  if (!dateString) return "Nespecificat";
+
+  const date = new Date(dateString);
   const d = date.getDate().toString().padStart(2, "0");
   const m = (date.getMonth() + 1).toString().padStart(2, "0");
   const y = date.getFullYear();
@@ -35,7 +37,6 @@ const ROLE_LABEL: Record<string, string> = {
   ADMIN: "Administrator",
 };
 
-// --- Sub-components ---
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.infoRow}>
@@ -87,7 +88,6 @@ function ActionRow({
   );
 }
 
-// --- Main screen ---
 export function ProfileScreen({ navigation }: any) {
   const dispatch = useAppDispatch();
   const { data: me, isLoading } = useGetMeQuery();
@@ -109,7 +109,7 @@ export function ProfileScreen({ navigation }: any) {
     email: me.email,
     phoneNumber: me.phoneNumber,
     role: me.role,
-    createdAt: new Date(me.createdAt),
+    birthDate: me.birthDate,
     farmOwned: me.farmOwned,
     subdivision: me.subdivision,
   };
@@ -183,7 +183,10 @@ export function ProfileScreen({ navigation }: any) {
           <InfoRow label="Telefon" value={user.phoneNumber} />
           <View style={styles.divider} />
 
-          <InfoRow label="Cont creat" value={formatDate(user.createdAt)} />
+          <InfoRow
+            label="Data nașterii"
+            value={formatDate(user.birthDate)}
+          />
 
           {secondaryLabel && (
             <>

@@ -6,8 +6,8 @@ import type {
   ChangePasswordRequest,
   ChangePasswordResponse,
   LogoutResponse,
-  AuthUser,
   MeResponse,
+  UpdateMeRequest,
 } from "./authTypes";
 
 export const authApi = baseApi.injectEndpoints({
@@ -53,6 +53,15 @@ export const authApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Me"],
     }),
+
+    updateMe: builder.mutation<MeResponse, UpdateMeRequest>({
+      query: (body) => ({
+        url: "/users/me",
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Me"],
+    }),
   }),
 });
 
@@ -62,5 +71,5 @@ export const {
   useChangePasswordMutation,
   useLogoutMutation,
   useGetMeQuery,
-  useLazyGetMeQuery,
+  useUpdateMeMutation,
 } = authApi;

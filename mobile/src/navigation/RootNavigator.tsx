@@ -19,24 +19,29 @@ export type RootStackParamList = {
 
 const Root = createNativeStackNavigator<RootStackParamList>();
 
+function OwnerAppContainer() {
+  const { data: me } = useGetMeQuery();
+  const hasFarm = !!me?.farmOwned;
+
+  return <OwnerStack hasFarm={hasFarm} />;
+}
+
 export function RootNavigator() {
   const { isAuthenticated, isHydrated, user } = useAppSelector(
     (state) => state.auth
   );
 
-  const { data: me, isLoading, isFetching } = useGetMeQuery(undefined, {
+  const { isLoading } = useGetMeQuery(undefined, {
     skip: !isAuthenticated,
   });
 
-  if (!isHydrated || (isAuthenticated && (isLoading || isFetching))) {
+  if (!isHydrated || (isAuthenticated && isLoading)) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator />
       </View>
     );
   }
-
-  const hasFarm = !!me?.farmOwned;
 
   return (
     <Root.Navigator screenOptions={{ headerShown: false }}>
@@ -47,14 +52,7 @@ export function RootNavigator() {
       ) : user?.role === "EMPLOYEE" ? (
         <Root.Screen name="EmployeeApp" component={EmployeeStack} />
       ) : (
-        <Root.Screen name="OwnerApp">
-          {() => (
-            <OwnerStack
-              key={hasFarm ? "owner-with-farm" : "owner-no-farm"}
-              hasFarm={hasFarm}
-            />
-          )}
-        </Root.Screen>
+        <Root.Screen name="OwnerApp" component={OwnerAppContainer} />
       )}
     </Root.Navigator>
   );

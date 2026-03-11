@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Alert, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -8,7 +7,17 @@ import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { colors } from "../../theme/colors";
 
+import { useCreateFarmMutation } from "../../features/farms/farmApi";
+import { useGetMeQuery } from "../../features/auth/authApi";
+import { setUser } from "../../features/auth/authSlice";
+import { mapMeToAuthUser } from "../../features/auth/authMappers";
+import { useAppDispatch } from "../../store/hooks";
+
 export function CreateFarmScreen({ navigation }: any) {
+  const dispatch = useAppDispatch();
+  const [createFarm, { isLoading }] = useCreateFarmMutation();
+  const { refetch } = useGetMeQuery();
+
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [areaHa, setAreaHa] = useState("");
@@ -17,15 +26,44 @@ export function CreateFarmScreen({ navigation }: any) {
   const canSubmit = name.trim().length > 0 && address.trim().length > 0;
 
   const onSubmit = async () => {
-    // await createFarm({ name, address, areaHa: areaHa ? parseFloat(areaHa) : undefined, description }).unwrap()
-    // navigation.replace("CreateSubdivision") — dacă e onboarding
-    // sau navigation.goBack() — dacă e din setări
+    if (!canSubmit) return;
+
+    try {
+      await createFarm({
+        name: name.trim(),
+        address: address.trim(),
+        areaHa: areaHa.trim()
+          ? parseFloat(areaHa.replace(",", "."))
+          : undefined,
+        description: description.trim() ? description.trim() : undefined,
+      }).unwrap();
+
+      const refreshed = await refetch();
+      const me = refreshed.data;
+
+      if (me) {
+        dispatch(setUser(mapMeToAuthUser(me)));
+      }
+
+      Alert.alert("Succes", "Ferma a fost creată cu succes.");
+    } catch (error: any) {
+      let message = "Crearea fermei a eșuat. Încearcă din nou.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
   };
 
   return (
     <Screen>
       <FormScreen>
-        {/* Header */}
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Creează ferma ta</Text>
@@ -52,7 +90,7 @@ export function CreateFarmScreen({ navigation }: any) {
         />
 
         <AppInput
-          label="Locație / Adresă"
+          label="Locație / Adresă *"
           value={address}
           onChangeText={setAddress}
           placeholder="s. Codru, r. Ialoveni"
@@ -67,7 +105,11 @@ export function CreateFarmScreen({ navigation }: any) {
           keyboardType="decimal-pad"
         />
 
-        <AppButton title="Continuă" onPress={onSubmit} disabled={!canSubmit} />
+        <AppButton
+          title={isLoading ? "Se creează..." : "Continuă"}
+          onPress={onSubmit}
+          disabled={!canSubmit || isLoading}
+        />
       </FormScreen>
     </Screen>
   );
@@ -90,15 +132,5 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_400Regular",
     fontSize: 14,
     color: colors.inkSoft,
-  },
-  iconBubble: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.warmWhite,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
 });

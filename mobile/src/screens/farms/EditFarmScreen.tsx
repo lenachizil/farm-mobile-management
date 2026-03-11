@@ -1,6 +1,5 @@
-import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import React, { useEffect, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -8,43 +7,85 @@ import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { colors } from "../../theme/colors";
 
-// --- Mock data (înlocuiește cu date reale când conectezi backend-ul) ---
-const MOCK_FARM = {
-  name: "Ferma Codru",
-  address: "s. Codru, r. Ialoveni",
-  areaHa: "45.5",
-  description: "Fermă mixtă cu bovine și ovine",
-};
+import {
+  useGetMyFarmQuery,
+  useUpdateFarmMutation,
+} from "../../features/farms/farmApi";
 
 export function EditFarmScreen({ navigation }: any) {
-  const [name, setName] = useState(MOCK_FARM.name);
-  const [address, setAddress] = useState(MOCK_FARM.address);
-  const [areaHa, setAreaHa] = useState(MOCK_FARM.areaHa);
-  const [description, setDescription] = useState(MOCK_FARM.description);
+  const { data: farm, isLoading: isFarmLoading } = useGetMyFarmQuery();
+  const [updateFarm, { isLoading }] = useUpdateFarmMutation();
+
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [areaHa, setAreaHa] = useState("");
+  const [description, setDescription] = useState("");
+
+  useEffect(() => {
+    if (!farm) return;
+
+    setName(farm.name ?? "");
+    setAddress(farm.address ?? "");
+    setAreaHa(farm.areaHa !== null ? String(farm.areaHa) : "");
+    setDescription(farm.description ?? "");
+  }, [farm]);
+
+  if (isFarmLoading || !farm) {
+    return (
+      <Screen>
+        <FormScreen>
+          <Text style={styles.subtitle}>Se încarcă datele fermei...</Text>
+        </FormScreen>
+      </Screen>
+    );
+  }
 
   const isDirty =
-    name !== MOCK_FARM.name ||
-    address !== MOCK_FARM.address ||
-    areaHa !== MOCK_FARM.areaHa ||
-    description !== MOCK_FARM.description;
+    name !== farm.name ||
+    address !== farm.address ||
+    areaHa !== (farm.areaHa !== null ? String(farm.areaHa) : "") ||
+    description !== (farm.description ?? "");
 
   const canSubmit =
     isDirty && name.trim().length > 0 && address.trim().length > 0;
 
   const onSubmit = async () => {
-    // await updateFarm({
-    //   name,
-    //   address,
-    //   areaHa: areaHa ? parseFloat(areaHa) : undefined,
-    //   description,
-    // }).unwrap()
-    navigation.goBack();
+    if (!canSubmit) return;
+
+    try {
+      await updateFarm({
+        name: name.trim(),
+        address: address.trim(),
+        areaHa: areaHa.trim()
+          ? parseFloat(areaHa.replace(",", "."))
+          : undefined,
+        description: description.trim() ? description.trim() : undefined,
+      }).unwrap();
+
+      Alert.alert("Succes", "Datele fermei au fost actualizate.", [
+        {
+          text: "OK",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } catch (error: any) {
+      let message = "Actualizarea fermei a eșuat. Încearcă din nou.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
   };
 
   return (
     <Screen>
       <FormScreen>
-        {/* Header */}
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Editează ferma</Text>
@@ -85,9 +126,9 @@ export function EditFarmScreen({ navigation }: any) {
         />
 
         <AppButton
-          title="Salvează modificările"
+          title={isLoading ? "Se salvează..." : "Salvează modificările"}
           onPress={onSubmit}
-          disabled={!canSubmit}
+          disabled={!canSubmit || isLoading}
         />
 
         <View style={styles.bottomLine}>
@@ -117,16 +158,6 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_400Regular",
     fontSize: 14,
     color: colors.inkSoft,
-  },
-  iconBubble: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.warmWhite,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   bottomLine: {
     flexDirection: "row",

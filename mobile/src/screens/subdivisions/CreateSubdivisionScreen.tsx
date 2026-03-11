@@ -1,10 +1,5 @@
 import React, { useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
@@ -13,7 +8,9 @@ import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { colors } from "../../theme/colors";
 
-type SubdivisionType = "FIELD" | "BARN" | "WAREHOUSE" | "GREENHOUSE" | "OTHER";
+import { useCreateSubdivisionMutation } from "../../features/subdivisions/subdivisionApi";
+import { useGetMyFarmQuery } from "../../features/farms/farmApi";
+import type { SubdivisionType } from "../../features/subdivisions/subdivisionTypes";
 
 const TYPE_OPTIONS: { value: SubdivisionType; label: string }[] = [
   { value: "FIELD", label: "Câmp" },
@@ -40,7 +37,12 @@ function TypePicker({
         style={pickerStyles.trigger}
         onPress={() => setOpen((p) => !p)}
       >
-        <Text style={[pickerStyles.triggerText, !selected && pickerStyles.placeholder]}>
+        <Text
+          style={[
+            pickerStyles.triggerText,
+            !selected && pickerStyles.placeholder,
+          ]}
+        >
           {selected ? selected.label : "Selectează tipul"}
         </Text>
         <MaterialCommunityIcons
@@ -49,6 +51,7 @@ function TypePicker({
           color={colors.inkPale}
         />
       </Pressable>
+
       {open && (
         <View style={pickerStyles.dropdown}>
           {TYPE_OPTIONS.map((opt, index) => (
@@ -73,9 +76,14 @@ function TypePicker({
                   {opt.label}
                 </Text>
                 {opt.value === value && (
-                  <MaterialCommunityIcons name="check" size={16} color={colors.sage} />
+                  <MaterialCommunityIcons
+                    name="check"
+                    size={16}
+                    color={colors.sage}
+                  />
                 )}
               </Pressable>
+
               {index < TYPE_OPTIONS.length - 1 && (
                 <View style={pickerStyles.divider} />
               )}
@@ -88,14 +96,47 @@ function TypePicker({
 }
 
 export function CreateSubdivisionScreen({ navigation }: any) {
+  const { data: farm } = useGetMyFarmQuery();
+  const [createSubdivision, { isLoading }] = useCreateSubdivisionMutation();
+
   const [name, setName] = useState("");
   const [type, setType] = useState<SubdivisionType | null>(null);
 
-  const canSubmit = name.trim().length > 0 && type !== null;
+  const canSubmit = name.trim().length > 0 && type !== null && !isLoading;
 
   const onSubmit = async () => {
-    // await createSubdivision({ name, type }).unwrap()
-    navigation.goBack();
+    if (!canSubmit || !type) return;
+
+    try {
+      await createSubdivision({
+        name: name.trim(),
+        type,
+      }).unwrap();
+      Alert.alert("Succes", "Subdiviziunea a fost creată.", [
+        {
+          text: "OK",
+          onPress: () => {
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+            } else {
+              navigation.replace("HomeOwner");
+            }
+          },
+        },
+      ]);
+    } catch (error: any) {
+      let message = "Crearea subdiviziunii a eșuat.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
   };
 
   return (
@@ -104,7 +145,7 @@ export function CreateSubdivisionScreen({ navigation }: any) {
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Sector nou</Text>
-            <Text style={styles.subtitle}>Ferma Codru</Text>
+            <Text style={styles.subtitle}>{farm?.name ?? "Ferma ta"}</Text>
           </View>
           <View style={styles.iconBubble}>
             <MaterialCommunityIcons
@@ -125,13 +166,21 @@ export function CreateSubdivisionScreen({ navigation }: any) {
         <TypePicker value={type} onChange={setType} />
 
         <AppButton
-          title="Creează sectorul"
+          title={isLoading ? "Se creează..." : "Creează sectorul"}
           onPress={onSubmit}
           disabled={!canSubmit}
         />
 
         <View style={styles.bottomLine}>
-          <Pressable onPress={() => navigation.goBack()}>
+          <Pressable
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.replace("HomeOwner");
+              }
+            }}
+          >
             <Text style={styles.bottomLink}>Înapoi</Text>
           </Pressable>
         </View>

@@ -40,16 +40,23 @@ const Stack = createNativeStackNavigator<OwnerStackParamList>();
 
 type OwnerStackProps = {
   hasFarm: boolean;
+  hasSubdivisions: boolean;
 };
 
-export function OwnerStack({ hasFarm }: OwnerStackProps) {
+export function OwnerStack({ hasFarm, hasSubdivisions }: OwnerStackProps) {
+  const initialRouteName = !hasFarm
+    ? "CreateFarm"
+    : !hasSubdivisions
+    ? "CreateSubdivision"
+    : "HomeOwner";
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {!hasFarm ? (
-        <Stack.Screen name="CreateFarm" component={CreateFarmScreen} />
-      ) : (
-        <Stack.Screen name="HomeOwner" component={HomeOwnerScreen} />
-      )}
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+      initialRouteName={initialRouteName}
+    >
+      <Stack.Screen name="CreateFarm" component={CreateFarmScreen} />
+      <Stack.Screen name="HomeOwner" component={HomeOwnerScreen} />
 
       <Stack.Screen name="Profile" component={ProfileScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
@@ -59,18 +66,9 @@ export function OwnerStack({ hasFarm }: OwnerStackProps) {
       <Stack.Screen name="EditFarm" component={EditFarmScreen} />
 
       <Stack.Screen name="Subdivisions" component={SubdivisionsListScreen} />
-      <Stack.Screen
-        name="CreateSubdivision"
-        component={CreateSubdivisionScreen}
-      />
-      <Stack.Screen
-        name="EditSubdivision"
-        component={EditSubdivisionScreen}
-      />
-      <Stack.Screen
-        name="SubdivisionDetail"
-        component={SubdivisionDetailScreen}
-      />
+      <Stack.Screen name="CreateSubdivision" component={CreateSubdivisionScreen} />
+      <Stack.Screen name="EditSubdivision" component={EditSubdivisionScreen} />
+      <Stack.Screen name="SubdivisionDetail" component={SubdivisionDetailScreen} />
 
       <Stack.Screen name="Employees" component={EmployeesListScreen} />
       <Stack.Screen name="CreateEmployee" component={CreateEmployeeScreen} />

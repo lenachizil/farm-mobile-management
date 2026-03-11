@@ -7,10 +7,11 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
-
-type SubdivisionType = "FIELD" | "BARN" | "WAREHOUSE" | "GREENHOUSE" | "OTHER";
+import { useGetMySubdivisionByIdQuery } from "../../features/subdivisions/subdivisionApi";
+import type { SubdivisionType } from "../../features/subdivisions/subdivisionTypes";
 
 const TYPE_LABEL: Record<SubdivisionType, string> = {
   FIELD: "Câmp",
@@ -28,14 +29,6 @@ const TYPE_ICON: Record<SubdivisionType, string> = {
   OTHER: "dots-horizontal",
 };
 
-// Mock — înlocuiești cu date din route.params.subdivisionId când conectezi backend-ul
-const MOCK_SUBDIVISION = {
-  id: "s1",
-  name: "Sector A – Bovine",
-  type: "BARN" as SubdivisionType,
-  isActive: true,
-};
-
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.infoRow}>
@@ -46,8 +39,39 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 export function SubdivisionDetailScreen({ navigation, route }: any) {
-  // const { subdivisionId } = route.params;
-  const sub = MOCK_SUBDIVISION;
+  const { subdivisionId } = route.params;
+
+  const {
+    data: sub,
+    isLoading,
+    isError,
+  } = useGetMySubdivisionByIdQuery(subdivisionId);
+
+  if (isLoading) {
+    return (
+      <Screen>
+        <View style={styles.centered}>
+          <Text style={styles.loadingText}>Se încarcă sectorul...</Text>
+        </View>
+      </Screen>
+    );
+  }
+
+  if (isError || !sub) {
+    return (
+      <Screen>
+        <View style={styles.centered}>
+          <Text style={styles.loadingText}>Sectorul nu a putut fi încărcat.</Text>
+
+          <View style={styles.bottomLine}>
+            <Pressable onPress={() => navigation.goBack()}>
+              <Text style={styles.bottomLink}>Înapoi</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -55,7 +79,6 @@ export function SubdivisionDetailScreen({ navigation, route }: any) {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
         <View style={styles.subHeader}>
           <View style={styles.subIconWrap}>
             <MaterialCommunityIcons
@@ -64,10 +87,13 @@ export function SubdivisionDetailScreen({ navigation, route }: any) {
               color={colors.sage}
             />
           </View>
+
           <View style={styles.subHeaderInfo}>
             <Text style={styles.subName}>{sub.name}</Text>
+
             <View style={styles.subMeta}>
               <Text style={styles.subType}>{TYPE_LABEL[sub.type]}</Text>
+
               {!sub.isActive && (
                 <View style={styles.inactiveBadge}>
                   <Text style={styles.inactiveBadgeText}>Inactiv</Text>
@@ -77,21 +103,21 @@ export function SubdivisionDetailScreen({ navigation, route }: any) {
           </View>
         </View>
 
-        {/* Details card */}
         <View style={styles.card}>
           <InfoRow label="Tip sector" value={TYPE_LABEL[sub.type]} />
           <View style={styles.divider} />
           <InfoRow label="Status" value={sub.isActive ? "Activ" : "Inactiv"} />
         </View>
 
-        {/* Edit button */}
         <Pressable
           style={({ pressed }) => [
             styles.editBtn,
             pressed && styles.editBtnPressed,
           ]}
           onPress={() =>
-            navigation.navigate("EditSubdivision", { subdivisionId: sub.id })
+            navigation.navigate("EditSubdivision", {
+              subdivisionId: sub.id,
+            })
           }
         >
           <MaterialCommunityIcons
@@ -102,7 +128,6 @@ export function SubdivisionDetailScreen({ navigation, route }: any) {
           <Text style={styles.editBtnText}>Editează sectorul</Text>
         </Pressable>
 
-        {/* Back link */}
         <View style={styles.bottomLine}>
           <Pressable onPress={() => navigation.goBack()}>
             <Text style={styles.bottomLink}>Înapoi</Text>
@@ -114,6 +139,19 @@ export function SubdivisionDetailScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+  },
+  loadingText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 14,
+    color: colors.inkSoft,
+    textAlign: "center",
+  },
+
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 24,
@@ -187,6 +225,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 14,
+    gap: 12,
   },
   infoLabel: {
     fontFamily: "DMSans_400Regular",
@@ -197,6 +236,8 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 14,
     color: colors.ink,
+    textAlign: "right",
+    flex: 1,
   },
 
   editBtn: {
@@ -210,7 +251,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingVertical: 15,
   },
-  editBtnPressed: { backgroundColor: colors.border },
+  editBtnPressed: {
+    backgroundColor: colors.border,
+  },
   editBtnText: {
     fontFamily: "DMSans_500Medium",
     fontSize: 15,

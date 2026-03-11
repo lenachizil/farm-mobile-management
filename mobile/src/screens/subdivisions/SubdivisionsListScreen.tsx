@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -7,25 +7,14 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
-
-type SubdivisionType = "FIELD" | "BARN" | "WAREHOUSE" | "GREENHOUSE" | "OTHER";
-
-type Subdivision = {
-  id: string;
-  name: string;
-  type: SubdivisionType;
-  isActive: boolean;
-};
-
-const MOCK_SUBDIVISIONS: Subdivision[] = [
-  { id: "s1", name: "Sector A – Bovine", type: "BARN", isActive: true },
-  { id: "s2", name: "Sector B – Ovine", type: "FIELD", isActive: true },
-  { id: "s3", name: "Sector C – Porcine", type: "BARN", isActive: false },
-  { id: "s4", name: "Depozit Nord", type: "WAREHOUSE", isActive: true },
-];
+import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
+import { useGetMyFarmQuery } from "../../features/farms/farmApi";
+import type { SubdivisionType } from "../../features/subdivisions/subdivisionTypes";
 
 const TYPE_LABEL: Record<SubdivisionType, string> = {
   FIELD: "Câmp",
@@ -47,7 +36,12 @@ function SubdivisionCard({
   item,
   onPress,
 }: {
-  item: Subdivision;
+  item: {
+    id: string;
+    name: string;
+    type: SubdivisionType;
+    isActive: boolean;
+  };
   onPress: () => void;
 }) {
   return (
@@ -60,7 +54,9 @@ function SubdivisionCard({
       onPress={onPress}
     >
       <View style={styles.cardMain}>
-        <View style={[styles.typeIcon, !item.isActive && styles.typeIconInactive]}>
+        <View
+          style={[styles.typeIcon, !item.isActive && styles.typeIconInactive]}
+        >
           <MaterialCommunityIcons
             name={(TYPE_ICON[item.type] ?? "dots-horizontal") as any}
             size={18}
@@ -68,7 +64,9 @@ function SubdivisionCard({
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.cardName, !item.isActive && styles.textInactive]}>
+          <Text
+            style={[styles.cardName, !item.isActive && styles.textInactive]}
+          >
             {item.name}
           </Text>
           <Text style={styles.cardType}>{TYPE_LABEL[item.type]}</Text>
@@ -78,7 +76,11 @@ function SubdivisionCard({
             <Text style={styles.inactiveBadgeText}>Inactiv</Text>
           </View>
         ) : (
-          <MaterialCommunityIcons name="chevron-right" size={18} color={colors.inkPale} />
+          <MaterialCommunityIcons
+            name="chevron-right"
+            size={18}
+            color={colors.inkPale}
+          />
         )}
       </View>
     </Pressable>
@@ -88,32 +90,65 @@ function SubdivisionCard({
 export function SubdivisionsListScreen({ navigation }: any) {
   const [query, setQuery] = useState("");
 
+  const {
+    data: subdivisions = [],
+    isLoading,
+    refetch,
+  } = useGetMySubdivisionsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch]),
+  );
+
+  const { data: farm } = useGetMyFarmQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return MOCK_SUBDIVISIONS;
-    return MOCK_SUBDIVISIONS.filter(
+    if (!q) return subdivisions;
+
+    return subdivisions.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
         TYPE_LABEL[s.type].toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, subdivisions]);
 
   const active = filtered.filter((s) => s.isActive);
   const inactive = filtered.filter((s) => !s.isActive);
 
+  if (isLoading) {
+    return (
+      <Screen>
+        <View style={styles.centered}>
+          <Text style={styles.emptyText}>Se încarcă subdiviziunile...</Text>
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>Subdiviziuni</Text>
         <Text style={styles.subtitle}>
-          {MOCK_SUBDIVISIONS.filter((s) => s.isActive).length} sectoare · Ferma Codru
+          {active.length} sectoare active · {farm?.name ?? "Ferma ta"}
         </Text>
       </View>
 
-      {/* Search */}
       <View style={styles.searchWrap}>
-        <MaterialCommunityIcons name="magnify" size={18} color={colors.inkPale} />
+        <MaterialCommunityIcons
+          name="magnify"
+          size={18}
+          color={colors.inkPale}
+        />
         <TextInput
           style={styles.searchInput}
           placeholder="Caută sector..."
@@ -123,7 +158,11 @@ export function SubdivisionsListScreen({ navigation }: any) {
         />
         {query.length > 0 && (
           <Pressable onPress={() => setQuery("")}>
-            <MaterialCommunityIcons name="close" size={16} color={colors.inkPale} />
+            <MaterialCommunityIcons
+              name="close"
+              size={16}
+              color={colors.inkPale}
+            />
           </Pressable>
         )}
       </View>
@@ -137,7 +176,9 @@ export function SubdivisionsListScreen({ navigation }: any) {
             key={item.id}
             item={item}
             onPress={() =>
-              navigation.navigate("SubdivisionDetail", { subdivisionId: item.id })
+              navigation.navigate("SubdivisionDetail", {
+                subdivisionId: item.id,
+              })
             }
           />
         ))}
@@ -150,7 +191,9 @@ export function SubdivisionsListScreen({ navigation }: any) {
                 key={item.id}
                 item={item}
                 onPress={() =>
-                  navigation.navigate("SubdivisionDetail", { subdivisionId: item.id })
+                  navigation.navigate("SubdivisionDetail", {
+                    subdivisionId: item.id,
+                  })
                 }
               />
             ))}
@@ -158,22 +201,30 @@ export function SubdivisionsListScreen({ navigation }: any) {
         )}
 
         {filtered.length === 0 && (
-          <Text style={styles.emptyText}>Niciun sector găsit.</Text>
+          <Text style={styles.emptyText}>Nici o subdiviziune găsită.</Text>
         )}
       </ScrollView>
 
-      {/* FAB */}
       <Pressable
         style={styles.fab}
         onPress={() => navigation.navigate("CreateSubdivision")}
       >
-        <MaterialCommunityIcons name="plus" size={24} color={colors.warmWhite} />
+        <MaterialCommunityIcons
+          name="plus"
+          size={24}
+          color={colors.warmWhite}
+        />
       </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   header: {
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -191,7 +242,6 @@ const styles = StyleSheet.create({
     color: colors.inkSoft,
     marginTop: 2,
   },
-
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -212,13 +262,11 @@ const styles = StyleSheet.create({
     color: colors.ink,
     padding: 0,
   },
-
   scroll: {
     paddingHorizontal: 20,
     paddingBottom: 100,
     gap: 10,
   },
-
   card: {
     backgroundColor: colors.warmWhite,
     borderRadius: 16,

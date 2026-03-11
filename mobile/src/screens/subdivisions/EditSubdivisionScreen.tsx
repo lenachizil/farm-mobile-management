@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Alert,
   Pressable,
   StyleSheet,
   Switch,
@@ -14,7 +15,11 @@ import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { colors } from "../../theme/colors";
 
-type SubdivisionType = "FIELD" | "BARN" | "WAREHOUSE" | "GREENHOUSE" | "OTHER";
+import {
+  useGetMySubdivisionByIdQuery,
+  useUpdateSubdivisionMutation,
+} from "../../features/subdivisions/subdivisionApi";
+import type { SubdivisionType } from "../../features/subdivisions/subdivisionTypes";
 
 const TYPE_OPTIONS: { value: SubdivisionType; label: string }[] = [
   { value: "FIELD", label: "Câmp" },
@@ -23,14 +28,6 @@ const TYPE_OPTIONS: { value: SubdivisionType; label: string }[] = [
   { value: "GREENHOUSE", label: "Seră" },
   { value: "OTHER", label: "Altul" },
 ];
-
-// --- Mock data (înlocuiește cu parametrul de navigare când conectezi backend-ul) ---
-const MOCK_SUBDIVISION = {
-  id: "s1",
-  name: "Sector A – Bovine",
-  type: "BARN" as SubdivisionType,
-  isActive: true,
-};
 
 function TypePicker({
   value,
@@ -58,6 +55,7 @@ function TypePicker({
           color={colors.inkPale}
         />
       </Pressable>
+
       {open && (
         <View style={pickerStyles.dropdown}>
           {TYPE_OPTIONS.map((opt, index) => (
@@ -82,9 +80,14 @@ function TypePicker({
                   {opt.label}
                 </Text>
                 {opt.value === value && (
-                  <MaterialCommunityIcons name="check" size={16} color={colors.sage} />
+                  <MaterialCommunityIcons
+                    name="check"
+                    size={16}
+                    color={colors.sage}
+                  />
                 )}
               </Pressable>
+
               {index < TYPE_OPTIONS.length - 1 && (
                 <View style={pickerStyles.divider} />
               )}
@@ -97,27 +100,94 @@ function TypePicker({
 }
 
 export function EditSubdivisionScreen({ navigation, route }: any) {
-  // const { subdivisionId } = route.params;
-  const sub = MOCK_SUBDIVISION;
+  const { subdivisionId } = route.params;
 
-  const [name, setName] = useState(sub.name);
-  const [type, setType] = useState<SubdivisionType>(sub.type);
-  const [isActive, setIsActive] = useState(sub.isActive);
+  const {
+    data: sub,
+    isLoading: isSubdivisionLoading,
+    isError,
+  } = useGetMySubdivisionByIdQuery(subdivisionId);
+
+  const [updateSubdivision, { isLoading }] = useUpdateSubdivisionMutation();
+
+  const [name, setName] = useState("");
+  const [type, setType] = useState<SubdivisionType>("BARN");
+  const [isActive, setIsActive] = useState(true);
+
+  useEffect(() => {
+    if (!sub) return;
+
+    setName(sub.name);
+    setType(sub.type);
+    setIsActive(sub.isActive);
+  }, [sub]);
+
+  if (isSubdivisionLoading) {
+    return (
+      <Screen>
+        <FormScreen>
+          <Text style={styles.subtitle}>Se încarcă datele sectorului...</Text>
+        </FormScreen>
+      </Screen>
+    );
+  }
+
+  if (isError || !sub) {
+    return (
+      <Screen>
+        <FormScreen>
+          <Text style={styles.subtitle}>Sectorul nu a putut fi încărcat.</Text>
+
+          <View style={styles.bottomLine}>
+            <Pressable onPress={() => navigation.goBack()}>
+              <Text style={styles.bottomLink}>Înapoi</Text>
+            </Pressable>
+          </View>
+        </FormScreen>
+      </Screen>
+    );
+  }
 
   const isDirty =
     name !== sub.name || type !== sub.type || isActive !== sub.isActive;
 
-  const canSubmit = isDirty && name.trim().length > 0;
+  const canSubmit = isDirty && name.trim().length > 0 && !isLoading;
 
   const onSubmit = async () => {
-    // await updateSubdivision({ id: subdivisionId, name, type, isActive }).unwrap()
-    navigation.goBack();
+    if (!canSubmit) return;
+
+    try {
+      await updateSubdivision({
+        id: subdivisionId,
+        name: name.trim(),
+        type,
+        isActive,
+      }).unwrap();
+
+      Alert.alert("Succes", "Sectorul a fost actualizat.", [
+        {
+          text: "OK",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } catch (error: any) {
+      let message = "Actualizarea sectorului a eșuat. Încearcă din nou.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
   };
 
   return (
     <Screen>
       <FormScreen>
-        {/* Header */}
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Editare sector</Text>
@@ -141,7 +211,6 @@ export function EditSubdivisionScreen({ navigation, route }: any) {
 
         <TypePicker value={type} onChange={setType} />
 
-        {/* Toggle isActive */}
         <View style={styles.toggleCard}>
           <View style={{ flex: 1 }}>
             <Text style={styles.toggleLabel}>Sector activ</Text>
@@ -158,7 +227,7 @@ export function EditSubdivisionScreen({ navigation, route }: any) {
         </View>
 
         <AppButton
-          title="Salvează modificările"
+          title={isLoading ? "Se salvează..." : "Salvează modificările"}
           onPress={onSubmit}
           disabled={!canSubmit}
         />

@@ -9,6 +9,7 @@ import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
 
 import { useAppSelector } from "../store/hooks";
 import { useGetMeQuery } from "../features/auth/authApi";
+import { useGetMySubdivisionsQuery } from "../features/subdivisions/subdivisionApi";
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -20,10 +21,31 @@ export type RootStackParamList = {
 const Root = createNativeStackNavigator<RootStackParamList>();
 
 function OwnerAppContainer() {
-  const { data: me } = useGetMeQuery();
+  const { data: me, isLoading: isMeLoading } = useGetMeQuery();
   const hasFarm = !!me?.farmOwned;
 
-  return <OwnerStack hasFarm={hasFarm} />;
+  const { data: subdivisions = [], isLoading: isSubsLoading } =
+    useGetMySubdivisionsQuery(undefined, {
+      skip: !hasFarm,
+    });
+
+  if (isMeLoading || (hasFarm && isSubsLoading)) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  const hasSubdivisions = subdivisions.length > 0;
+
+  return (
+    <OwnerStack
+      key={`${hasFarm}-${hasSubdivisions}`}
+      hasFarm={hasFarm}
+      hasSubdivisions={hasSubdivisions}
+    />
+  );
 }
 
 export function RootNavigator() {

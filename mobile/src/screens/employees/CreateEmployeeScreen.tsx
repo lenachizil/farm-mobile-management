@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
 import { AuthHeader } from "../../components/auth/AuthHeader";
@@ -10,19 +10,18 @@ import { DateField } from "../../components/ui/DateField";
 import { SelectField } from "../../components/ui/SelectField";
 import { colors } from "../../theme/colors";
 
-type Subdivision = {
-  id: string;
-  name: string;
-};
-
-const MOCK_SUBDIVISIONS: Subdivision[] = [
-  { id: "sub1", name: "Grajd vaci" },
-  { id: "sub2", name: "Depozit furaje" },
-  { id: "sub3", name: "Câmp grâu" },
-];
+import { useCreateEmployeeMutation } from "../../features/employees/employeeApi";
+import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
 
 function onlyDigits(s: string) {
   return s.replace(/\D/g, "");
+}
+
+function formatDateToIso(date: Date) {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export function CreateEmployeeScreen({ navigation }: any) {
@@ -32,12 +31,27 @@ export function CreateEmployeeScreen({ navigation }: any) {
 
   const [email, setEmail] = useState("");
   const [phoneRaw, setPhoneRaw] = useState("");
-
   const [subdivisionId, setSubdivisionId] = useState<string | null>(null);
-
   const [initialPassword, setInitialPassword] = useState("");
 
+  const [createEmployee, { isLoading }] = useCreateEmployeeMutation();
+
+  const { data: subdivisions = [], isLoading: isSubdivisionsLoading } =
+    useGetMySubdivisionsQuery(
+      { activeOnly: true },
+      {
+        refetchOnMountOrArgChange: true,
+      }
+    );
+
   const phone = useMemo(() => onlyDigits(phoneRaw).slice(0, 8), [phoneRaw]);
+
+  const subdivisionOptions = subdivisions.map((s) => ({
+    id: s.id,
+    label: s.name,
+  }));
+
+  const hasSubdivisions = subdivisionOptions.length > 0;
 
   const canSubmit =
     firstName.trim().length > 0 &&
@@ -46,13 +60,61 @@ export function CreateEmployeeScreen({ navigation }: any) {
     email.trim().length > 0 &&
     phone.length === 8 &&
     subdivisionId !== null &&
-    initialPassword.length >= 6;
+    initialPassword.length >= 6 &&
+    hasSubdivisions &&
+    !isLoading;
+
+  const onSubmit = async () => {
+    if (!canSubmit || !birthDate || !subdivisionId) return;
+
+    try {
+      await createEmployee({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        birthDate: formatDateToIso(birthDate),
+        email: email.trim().toLowerCase(),
+        phoneNumber: phone,
+        subdivisionId,
+        initialPassword,
+      }).unwrap();
+
+      Alert.alert("Succes", "Angajatul a fost creat.", [
+        {
+          text: "OK",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } catch (error: any) {
+      let message = "Crearea angajatului a eșuat.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
+  };
 
   return (
     <Screen>
       <AuthHeader title="Angajat nou" subtitle="Creare angajat nou" />
 
       <FormScreen>
+        {!isSubdivisionsLoading && !hasSubdivisions && (
+          <View style={styles.warningBox}>
+            <Text style={styles.warningText}>
+              Nu există subdiviziuni active. Creează mai întâi o subdiviziune.
+            </Text>
+            <Pressable onPress={() => navigation.navigate("CreateSubdivision")}>
+              <Text style={styles.warningLink}>Creează subdiviziune</Text>
+            </Pressable>
+          </View>
+        )}
+
         <View style={styles.row2}>
           <View style={styles.col}>
             <AppInput
@@ -95,20 +157,19 @@ export function CreateEmployeeScreen({ navigation }: any) {
           placeholder="8 cifre"
           keyboardType="number-pad"
         />
+
         <SelectField
           label="Subdiviziune"
           value={subdivisionId}
-          options={MOCK_SUBDIVISIONS.map((s) => ({
-            id: s.id,
-            label: s.name,
-          }))}
+          options={subdivisionOptions}
           onChange={setSubdivisionId}
         />
+
         <AppInput
           label="Parolă inițială"
           value={initialPassword}
           onChangeText={setInitialPassword}
-          placeholder="minim 8 caractere"
+          placeholder="minim 6 caractere"
           secureTextEntry
         />
 
@@ -117,12 +178,9 @@ export function CreateEmployeeScreen({ navigation }: any) {
         </Text>
 
         <AppButton
-          title="Creează angajat"
+          title={isLoading ? "Se creează..." : "Creează angajat"}
           disabled={!canSubmit}
-          onPress={() => {
-            // UI only: după conectare cu backend → create + refetch list
-            navigation.goBack();
-          }}
+          onPress={onSubmit}
         />
 
         <View style={styles.bottomLine}>
@@ -144,6 +202,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.muted,
     marginTop: 2,
+  },
+
+  warningBox: {
+    backgroundColor: "#FFF7ED",
+    borderWidth: 1,
+    borderColor: "#FED7AA",
+    borderRadius: 12,
+    padding: 12,
+    gap: 4,
+  },
+  warningText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: colors.inkSoft,
+  },
+  warningLink: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 13,
+    color: colors.sageDark,
   },
 
   bottomLine: {

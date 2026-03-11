@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Alert,
   Pressable,
   StyleSheet,
   Switch,
@@ -13,12 +14,11 @@ import { FormScreen } from "../../components/layout/FormScreen";
 import { AppButton } from "../../components/ui/AppButton";
 import { colors } from "../../theme/colors";
 
-// Mock subdivisions — înlocuiești cu date reale din GET /farms/me/subdivisions
-const MOCK_SUBDIVISIONS = [
-  { id: "s1", name: "Sector A – Bovine" },
-  { id: "s2", name: "Sector B – Ovine" },
-  { id: "s3", name: "Depozit Nord" },
-];
+import {
+  useGetEmployeeByIdQuery,
+  useUpdateEmployeeMutation,
+} from "../../features/employees/employeeApi";
+import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
 
 function getInitials(firstName: string, lastName: string) {
   return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
@@ -27,12 +27,14 @@ function getInitials(firstName: string, lastName: string) {
 function SubdivisionPicker({
   value,
   onChange,
+  subdivisions,
 }: {
   value: string | null;
   onChange: (id: string) => void;
+  subdivisions: { id: string; name: string }[];
 }) {
   const [open, setOpen] = useState(false);
-  const selected = MOCK_SUBDIVISIONS.find((s) => s.id === value);
+  const selected = subdivisions.find((s) => s.id === value);
 
   return (
     <View style={pickerStyles.wrap}>
@@ -41,7 +43,12 @@ function SubdivisionPicker({
         style={pickerStyles.trigger}
         onPress={() => setOpen((p) => !p)}
       >
-        <Text style={[pickerStyles.triggerText, !selected && pickerStyles.placeholder]}>
+        <Text
+          style={[
+            pickerStyles.triggerText,
+            !selected && pickerStyles.placeholder,
+          ]}
+        >
           {selected ? selected.name : "Selectează sectorul"}
         </Text>
         <MaterialCommunityIcons
@@ -50,9 +57,10 @@ function SubdivisionPicker({
           color={colors.inkPale}
         />
       </Pressable>
+
       {open && (
         <View style={pickerStyles.dropdown}>
-          {MOCK_SUBDIVISIONS.map((sub, index) => (
+          {subdivisions.map((sub, index) => (
             <React.Fragment key={sub.id}>
               <Pressable
                 style={({ pressed }) => [
@@ -74,10 +82,14 @@ function SubdivisionPicker({
                   {sub.name}
                 </Text>
                 {sub.id === value && (
-                  <MaterialCommunityIcons name="check" size={16} color={colors.sage} />
+                  <MaterialCommunityIcons
+                    name="check"
+                    size={16}
+                    color={colors.sage}
+                  />
                 )}
               </Pressable>
-              {index < MOCK_SUBDIVISIONS.length - 1 && (
+              {index < subdivisions.length - 1 && (
                 <View style={pickerStyles.divider} />
               )}
             </React.Fragment>
@@ -89,36 +101,103 @@ function SubdivisionPicker({
 }
 
 export function EditEmployeeScreen({ navigation, route }: any) {
-  // Datele vin prin route.params.employee (din lista sau după creare)
-  const employee = route?.params?.employee ?? {
-    id: "e1",
-    firstName: "Petru",
-    lastName: "Cazacu",
-    email: "petru.cazacu@ferma.md",
-    isActive: true,
-    subdivisionId: "s1",
-  };
+  const { employeeId } = route.params;
 
-  const [subdivisionId, setSubdivisionId] = useState<string | null>(
-    employee.subdivisionId ?? null,
-  );
-  const [isActive, setIsActive] = useState<boolean>(employee.isActive);
+  const {
+    data: employee,
+    isLoading: isEmployeeLoading,
+    isError,
+  } = useGetEmployeeByIdQuery(employeeId);
+
+  const { data: subdivisions = [], isLoading: isSubdivisionsLoading } =
+    useGetMySubdivisionsQuery(
+      { activeOnly: true },
+      {
+        refetchOnMountOrArgChange: true,
+      }
+    );
+
+  const [updateEmployee, { isLoading }] = useUpdateEmployeeMutation();
+
+  const [subdivisionId, setSubdivisionId] = useState<string | null>(null);
+  const [isActive, setIsActive] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!employee) return;
+    setSubdivisionId(employee.subdivisionId ?? null);
+    setIsActive(employee.isActive);
+  }, [employee]);
+
+  if (isEmployeeLoading || isSubdivisionsLoading) {
+    return (
+      <Screen>
+        <FormScreen>
+          <Text style={styles.subtitle}>Se încarcă datele angajatului...</Text>
+        </FormScreen>
+      </Screen>
+    );
+  }
+
+  if (isError || !employee) {
+    return (
+      <Screen>
+        <FormScreen>
+          <Text style={styles.subtitle}>Angajatul nu a putut fi încărcat.</Text>
+
+          <View style={styles.bottomLine}>
+            <Pressable onPress={() => navigation.goBack()}>
+              <Text style={styles.bottomLink}>Înapoi</Text>
+            </Pressable>
+          </View>
+        </FormScreen>
+      </Screen>
+    );
+  }
+
+  const subdivisionOptions = subdivisions.map((s) => ({
+    id: s.id,
+    name: s.name,
+  }));
 
   const isDirty =
-    subdivisionId !== employee.subdivisionId ||
-    isActive !== employee.isActive;
+    subdivisionId !== employee.subdivisionId || isActive !== employee.isActive;
 
-  const canSubmit = isDirty;
+  const canSubmit = subdivisionId !== null && isDirty && !isLoading;
 
   const onSubmit = async () => {
-    // await updateEmployee({ id: employee.id, subdivisionId, isActive }).unwrap()
-    navigation.goBack();
+    if (!canSubmit || !subdivisionId) return;
+
+    try {
+      await updateEmployee({
+        id: employee.id,
+        subdivisionId,
+        isActive,
+      }).unwrap();
+
+      Alert.alert("Succes", "Angajatul a fost actualizat.", [
+        {
+          text: "OK",
+          onPress: () => navigation.goBack(),
+        },
+      ]);
+    } catch (error: any) {
+      let message = "Actualizarea angajatului a eșuat.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
   };
 
   return (
     <Screen>
       <FormScreen>
-        {/* Header */}
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Editare angajat</Text>
@@ -128,7 +207,6 @@ export function EditEmployeeScreen({ navigation, route }: any) {
           </View>
         </View>
 
-        {/* Avatar */}
         <View style={styles.avatarSection}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
@@ -137,37 +215,48 @@ export function EditEmployeeScreen({ navigation, route }: any) {
           </View>
         </View>
 
-        {/* Readonly: Prenume */}
         <View style={styles.readonlyWrap}>
           <Text style={styles.readonlyLabel}>Prenume</Text>
           <View style={styles.readonlyField}>
             <Text style={styles.readonlyValue}>{employee.firstName}</Text>
-            <MaterialCommunityIcons name="lock-outline" size={14} color={colors.inkPale} />
+            <MaterialCommunityIcons
+              name="lock-outline"
+              size={14}
+              color={colors.inkPale}
+            />
           </View>
         </View>
 
-        {/* Readonly: Nume */}
         <View style={styles.readonlyWrap}>
           <Text style={styles.readonlyLabel}>Nume</Text>
           <View style={styles.readonlyField}>
             <Text style={styles.readonlyValue}>{employee.lastName}</Text>
-            <MaterialCommunityIcons name="lock-outline" size={14} color={colors.inkPale} />
+            <MaterialCommunityIcons
+              name="lock-outline"
+              size={14}
+              color={colors.inkPale}
+            />
           </View>
         </View>
 
-        {/* Readonly: Email */}
         <View style={styles.readonlyWrap}>
           <Text style={styles.readonlyLabel}>Email</Text>
           <View style={styles.readonlyField}>
             <Text style={styles.readonlyValue}>{employee.email}</Text>
-            <MaterialCommunityIcons name="lock-outline" size={14} color={colors.inkPale} />
+            <MaterialCommunityIcons
+              name="lock-outline"
+              size={14}
+              color={colors.inkPale}
+            />
           </View>
         </View>
 
-        {/* Editable: Sector */}
-        <SubdivisionPicker value={subdivisionId} onChange={setSubdivisionId} />
+        <SubdivisionPicker
+          value={subdivisionId}
+          onChange={setSubdivisionId}
+          subdivisions={subdivisionOptions}
+        />
 
-        {/* Toggle isActive */}
         <View style={styles.toggleCard}>
           <View style={{ flex: 1 }}>
             <Text style={styles.toggleLabel}>Cont activ</Text>
@@ -184,7 +273,7 @@ export function EditEmployeeScreen({ navigation, route }: any) {
         </View>
 
         <AppButton
-          title="Salvează modificările"
+          title={isLoading ? "Se salvează..." : "Salvează modificările"}
           onPress={onSubmit}
           disabled={!canSubmit}
         />

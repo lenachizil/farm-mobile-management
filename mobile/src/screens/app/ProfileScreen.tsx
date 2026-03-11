@@ -1,30 +1,21 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
-
-// --- Mock data (înlocuiește cu date reale când conectezi backend-ul) ---
-const MOCK_USER = {
-  firstName: "Ion",
-  lastName: "Moraru",
-  email: "ion.moraru@ferma.md",
-  phoneNumber: "69123456",
-  role: "EMPLOYEE" as "OWNER" | "EMPLOYEE" | "ADMIN",
-  createdAt: new Date("2026-01-12"),
-  farmOwned: null as null | { id: string; name: string },
-  subdivision: {
-    id: "sub-1",
-    name: "Grajd bovine",
-    type: "BARN",
-    isActive: true,
-  } as null | {
-    id: string;
-    name: string;
-    type: string;
-    isActive: boolean;
-  },
-};
+import { useGetMeQuery, useLogoutMutation } from "../../features/auth/authApi";
+import { removeAccessToken } from "../../features/auth/authStorage";
+import { clearCredentials } from "../../features/auth/authSlice";
+import { useAppDispatch } from "../../store/hooks";
+import { baseApi } from "../../api/baseApi";
 
 // --- Helpers ---
 function getInitials(firstName: string, lastName: string) {
@@ -98,21 +89,60 @@ function ActionRow({
 
 // --- Main screen ---
 export function ProfileScreen({ navigation }: any) {
-  const user = MOCK_USER;
+  const dispatch = useAppDispatch();
+  const { data: me, isLoading } = useGetMeQuery();
+  const [logout, { isLoading: isLogoutLoading }] = useLogoutMutation();
+
+  if (isLoading || !me) {
+    return (
+      <Screen>
+        <View style={styles.loadingWrap}>
+          <Text style={styles.loadingText}>Se încarcă profilul...</Text>
+        </View>
+      </Screen>
+    );
+  }
+
+  const user = {
+    firstName: me.firstName,
+    lastName: me.lastName,
+    email: me.email,
+    phoneNumber: me.phoneNumber,
+    role: me.role,
+    createdAt: new Date(me.createdAt),
+    farmOwned: me.farmOwned,
+    subdivision: me.subdivision,
+  };
 
   const secondaryLabel =
-    user.role === "OWNER"
-      ? user.farmOwned?.name
-      : user.subdivision?.name;
+    user.role === "OWNER" ? user.farmOwned?.name : user.subdivision?.name;
 
-  const secondaryLabelTitle =
-    user.role === "OWNER" ? "Fermă" : "Subdiviziune";
+  const secondaryLabelTitle = user.role === "OWNER" ? "Fermă" : "Subdiviziune";
 
   const handleLogout = () => {
-    // TODO: când conectezi backend-ul:
-    // 1. ștergi token-ul din storage
-    // 2. golești auth state / user state
-    // 3. app navigator te redirecționează automat spre AuthStack
+    if (isLogoutLoading) return;
+
+    Alert.alert("Deconectare", "Sigur vrei să te deconectezi?", [
+      {
+        text: "Anulează",
+        style: "cancel",
+      },
+      {
+        text: "Deconectează",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await logout().unwrap();
+          } catch (error) {
+            console.log("Logout error:", error);
+          } finally {
+            await removeAccessToken();
+            dispatch(clearCredentials());
+            dispatch(baseApi.util.resetApiState());
+          }
+        },
+      },
+    ]);
   };
 
   return (
@@ -121,7 +151,6 @@ export function ProfileScreen({ navigation }: any) {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        {/* Green header */}
         <View style={styles.greenHeader}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
@@ -147,7 +176,6 @@ export function ProfileScreen({ navigation }: any) {
           )}
         </View>
 
-        {/* Info card */}
         <View style={styles.card}>
           <InfoRow label="Email" value={user.email} />
           <View style={styles.divider} />
@@ -165,7 +193,6 @@ export function ProfileScreen({ navigation }: any) {
           )}
         </View>
 
-        {/* Actions card */}
         <View style={styles.card}>
           <ActionRow
             icon="account-outline"
@@ -188,20 +215,23 @@ export function ProfileScreen({ navigation }: any) {
           />
         </View>
 
-        {/* Logout */}
         <Pressable
           style={({ pressed }) => [
             styles.logoutBtn,
             pressed && styles.logoutBtnPressed,
+            isLogoutLoading && styles.logoutBtnDisabled,
           ]}
           onPress={handleLogout}
+          disabled={isLogoutLoading}
         >
           <MaterialCommunityIcons
-            name="alert-circle-outline"
+            name="logout"
             size={16}
             color={colors.danger}
           />
-          <Text style={styles.logoutText}>Deconectare</Text>
+          <Text style={styles.logoutText}>
+            {isLogoutLoading ? "Se deconectează..." : "Deconectare"}
+          </Text>
         </Pressable>
       </ScrollView>
     </Screen>
@@ -212,6 +242,17 @@ const styles = StyleSheet.create({
   scroll: {
     paddingBottom: 40,
     gap: 16,
+  },
+
+  loadingWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 15,
+    color: colors.inkSoft,
   },
 
   greenHeader: {
@@ -344,6 +385,9 @@ const styles = StyleSheet.create({
   },
   logoutBtnPressed: {
     backgroundColor: "#FDECEA",
+  },
+  logoutBtnDisabled: {
+    opacity: 0.7,
   },
   logoutText: {
     fontFamily: "DMSans_600SemiBold",

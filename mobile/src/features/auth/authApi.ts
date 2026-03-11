@@ -7,6 +7,7 @@ import type {
   ChangePasswordResponse,
   LogoutResponse,
   AuthUser,
+  MeResponse,
 } from "./authTypes";
 
 export const authApi = baseApi.injectEndpoints({
@@ -45,13 +46,12 @@ export const authApi = baseApi.injectEndpoints({
       }),
     }),
 
-    getMe: builder.query<AuthUser, void>({
+    getMe: builder.query<MeResponse, void>({
       query: () => ({
         url: "/users/me",
         method: "GET",
       }),
       providesTags: ["Me"],
-      transformResponse: (response: AuthUser) => response,
     }),
   }),
 });

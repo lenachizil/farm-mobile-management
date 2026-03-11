@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
+import { AppButton } from "../../components/ui/AppButton";
 
 // --- Mock data ---
 const MOCK_USER = { firstName: "Ion", lastName: "Moraru", role: "OWNER" };
@@ -199,6 +200,10 @@ export function HomeOwnerScreen({ navigation }: any) {
             onPress={() => {}}
           />
         </View>
+        <AppButton
+          title="Profil"
+          onPress={() => navigation.navigate("Profile")}
+        />
       </ScrollView>
     </Screen>
   );

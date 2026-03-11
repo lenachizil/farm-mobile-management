@@ -14,11 +14,13 @@ import { SubdivisionDetailScreen } from "../screens/subdivisions/SubdivisionDeta
 import { EmployeesListScreen } from "../screens/employees/EmployeesListScreen";
 import { CreateEmployeeScreen } from "../screens/employees/CreateEmployeeScreen";
 import { EditEmployeeScreen } from "../screens/employees/EditEmployeeScreen";
+import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
 
 export type OwnerStackParamList = {
   HomeOwner: undefined;
   Profile: undefined;
   EditProfile: undefined;
+  ChangePassword: undefined;
 
   CreateFarm: undefined;
   FarmOverview: undefined;
@@ -51,6 +53,7 @@ export function OwnerStack({ hasFarm }: OwnerStackProps) {
 
       <Stack.Screen name="Profile" component={ProfileScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
 
       <Stack.Screen name="FarmOverview" component={FarmOverviewScreen} />
       <Stack.Screen name="EditFarm" component={EditFarmScreen} />

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -13,6 +13,14 @@ import {
   STRENGTH_COLOR,
   Strength,
 } from "../../utils/passwordStrength";
+
+import {
+  useChangePasswordMutation,
+  useGetMeQuery,
+} from "../../features/auth/authApi";
+import { setUser } from "../../features/auth/authSlice";
+import { mapMeToAuthUser } from "../../features/auth/authMappers";
+import { useAppDispatch } from "../../store/hooks";
 
 function RequirementRow({ ok, text }: { ok: boolean; text: string }) {
   return (
@@ -48,27 +56,59 @@ function StrengthBars({ score }: { score: 0 | 1 | 2 | 3 | 4 }) {
 }
 
 export function ChangePasswordScreen({ navigation }: any) {
-  const [currentPassword, setCurrentPassword] = useState("");
+  const dispatch = useAppDispatch();
+  const { refetch } = useGetMeQuery();
+  const [changePassword, { isLoading }] = useChangePasswordMutation();
+
+  const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
   const hints = useMemo(() => getPasswordHints(newPassword), [newPassword]);
   const strength = useMemo(
     () => getPasswordStrength(newPassword),
-    [newPassword],
+    [newPassword]
   );
 
   const confirmOk =
     confirmNewPassword.length > 0 && confirmNewPassword === newPassword;
 
-  const canSubmit = currentPassword.length > 0 && hints.minLen && confirmOk;
+  const canSubmit = oldPassword.length > 0 && hints.minLen && confirmOk;
 
   const onSubmit = async () => {
-    // TODO:
-    // await changePassword({
-    //   currentPassword,
-    //   newPassword,
-    // }).unwrap()
+    if (!canSubmit) return;
+
+    try {
+      await changePassword({
+        oldPassword,
+        newPassword,
+      }).unwrap();
+
+      const refreshed = await refetch();
+      const me = refreshed.data;
+
+      if (me) {
+        dispatch(setUser(mapMeToAuthUser(me)));
+      }
+
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+
+      Alert.alert("Succes", "Parola a fost schimbată cu succes.");
+    } catch (error: any) {
+      let message = "Schimbarea parolei a eșuat. Încearcă din nou.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
   };
 
   return (
@@ -97,8 +137,8 @@ export function ChangePasswordScreen({ navigation }: any) {
 
         <AppInput
           label="Parola curentă"
-          value={currentPassword}
-          onChangeText={setCurrentPassword}
+          value={oldPassword}
+          onChangeText={setOldPassword}
           placeholder="••••••••"
           secureTextEntry
         />
@@ -138,9 +178,9 @@ export function ChangePasswordScreen({ navigation }: any) {
         )}
 
         <AppButton
-          title="Salvează parola"
+          title={isLoading ? "Se salvează..." : "Salvează parola"}
           onPress={onSubmit}
-          disabled={!canSubmit}
+          disabled={!canSubmit || isLoading}
         />
 
         <View style={styles.bottomLine}>

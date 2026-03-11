@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
 import { AuthHeader } from "../../components/auth/AuthHeader";
@@ -9,11 +9,23 @@ import { AppButton } from "../../components/ui/AppButton";
 import { DateField } from "../../components/ui/DateField";
 import { colors } from "../../theme/colors";
 
+import { useSignupMutation } from "../../features/auth/authApi";
+import { saveAccessToken } from "../../features/auth/authStorage";
+import { setCredentials } from "../../features/auth/authSlice";
+import { useAppDispatch } from "../../store/hooks";
+
 function onlyDigits(s: string) {
   return s.replace(/\D/g, "");
 }
 
+function formatDateToIso(date: Date) {
+  return date.toISOString().split("T")[0];
+}
+
 export function SignupScreen({ navigation }: any) {
+  const dispatch = useAppDispatch();
+  const [signup, { isLoading }] = useSignupMutation();
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
 
@@ -33,8 +45,38 @@ export function SignupScreen({ navigation }: any) {
     birthDate !== null &&
     email.trim().length > 0 &&
     phone.length === 8 &&
-    password.length >= 6 &&
+    password.length >= 8 &&
     confirm === password;
+
+  const handleSignup = async () => {
+    if (!canSubmit || !birthDate) return;
+
+    try {
+      const response = await signup({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        birthDate: formatDateToIso(birthDate),
+        email: email.trim().toLowerCase(),
+        phoneNumber: phone,
+        password,
+      }).unwrap();
+
+      await saveAccessToken(response.accessToken);
+      dispatch(setCredentials(response));
+    } catch (error: any) {
+      let message = "Crearea contului a eșuat. Încearcă din nou.";
+
+      if (error?.data?.message) {
+        if (Array.isArray(error.data.message)) {
+          message = error.data.message.join("\n");
+        } else {
+          message = error.data.message;
+        }
+      }
+
+      Alert.alert("Eroare", message);
+    }
+  };
 
   return (
     <Screen>
@@ -101,9 +143,9 @@ export function SignupScreen({ navigation }: any) {
         />
 
         <AppButton
-          title="Creează cont"
-          disabled={!canSubmit}
-          onPress={() => navigation.goBack()}
+          title={isLoading ? "Se creează contul..." : "Creează cont"}
+          disabled={!canSubmit || isLoading}
+          onPress={handleSignup}
         />
 
         <View style={styles.bottomLine}>

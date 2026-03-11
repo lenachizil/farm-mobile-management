@@ -45,4 +45,15 @@ export class EmployeeController {
       dto,
     );
   }
+
+  @Get(':id')
+  getEmployeeById(
+    @Req() req: RequestWithUser,
+    @Param('id') employeeId: string,
+  ) {
+    return this.employeesService.getEmployeeForOwnerById(
+      req.user.userId,
+      employeeId,
+    );
+  }
 }

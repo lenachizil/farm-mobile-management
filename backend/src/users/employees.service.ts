@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
@@ -13,7 +17,7 @@ const EMPLOYEE_SELECT = {
   firstName: true,
   lastName: true,
   phoneNumber: true,
-  birthDate: true, 
+  birthDate: true,
   mustChangePassword: true,
   isActive: true,
   farmId: true,
@@ -39,17 +43,22 @@ export class EmployeesService {
       where: { id: subdivisionId, farmId, isActive: true },
       select: { id: true },
     });
-    if (!subdivision) throw new BadRequestException('Invalid or inactive subdivision');
+    if (!subdivision)
+      throw new BadRequestException('Invalid or inactive subdivision');
   }
 
-  private async findEmployeeForOwner(ownerId: string, employeeId: string): Promise<{ id: string; farmId: string }> {
+  private async findEmployeeForOwner(
+    ownerId: string,
+    employeeId: string,
+  ): Promise<{ id: string; farmId: string }> {
     const employee = await this.prisma.user.findFirst({
       where: { id: employeeId, role: Role.EMPLOYEE, farm: { ownerId } },
       select: { id: true, farmId: true },
     });
 
     if (!employee) throw new NotFoundException('Employee not found');
-    if (!employee.farmId) throw new BadRequestException('Employee is not assigned to a farm');
+    if (!employee.farmId)
+      throw new BadRequestException('Employee is not assigned to a farm');
 
     return { id: employee.id, farmId: employee.farmId };
   }
@@ -88,13 +97,19 @@ export class EmployeesService {
       where: { role: Role.EMPLOYEE, farm: { ownerId } },
       select: {
         ...EMPLOYEE_SELECT,
-        subdivision: { select: { id: true, name: true, type: true, isActive: true } },
+        subdivision: {
+          select: { id: true, name: true, type: true, isActive: true },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async updateEmployeeForOwner(ownerId: string, employeeId: string, dto: UpdateEmployeeDto) {
+  async updateEmployeeForOwner(
+    ownerId: string,
+    employeeId: string,
+    dto: UpdateEmployeeDto,
+  ) {
     if (dto.isActive === undefined && dto.subdivisionId === undefined) {
       throw new BadRequestException('At least one field must be provided');
     }
@@ -110,7 +125,9 @@ export class EmployeesService {
         where: { id: employeeId },
         data: {
           ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-          ...(dto.subdivisionId !== undefined && { subdivisionId: dto.subdivisionId }),
+          ...(dto.subdivisionId !== undefined && {
+            subdivisionId: dto.subdivisionId,
+          }),
         },
         select: EMPLOYEE_SELECT,
       });
@@ -118,5 +135,32 @@ export class EmployeesService {
       throwIfPrismaUniqueError(e);
       throw e;
     }
+  }
+
+  async getEmployeeForOwnerById(ownerId: string, employeeId: string) {
+    const employee = await this.prisma.user.findFirst({
+      where: {
+        id: employeeId,
+        role: Role.EMPLOYEE,
+        farm: { ownerId },
+      },
+      select: {
+        ...EMPLOYEE_SELECT,
+        subdivision: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            isActive: true,
+          },
+        },
+      },
+    });
+
+    if (!employee) {
+      throw new NotFoundException('Employee not found');
+    }
+
+    return employee;
   }
 }

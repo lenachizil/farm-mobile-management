@@ -6,6 +6,7 @@ import {
   Patch,
   Req,
   Param,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
@@ -33,8 +34,25 @@ export class SubdivisionsController {
   }
 
   @Get()
-  listForMyFarm(@Req() req: RequestWithUser) {
-    return this.subdivisionsService.listForMyFarm(req.user.userId);
+  getMySubdivisions(
+    @Req() req: RequestWithUser,
+    @Query('activeOnly') activeOnly?: string,
+  ) {
+    return this.subdivisionsService.listForMyFarm(
+      req.user.userId,
+      activeOnly === 'true',
+    );
+  }
+
+  @Get(':id')
+  getMySubdivisionById(
+    @Req() req: RequestWithUser,
+    @Param('id') id: string,
+  ) {
+    return this.subdivisionsService.getMySubdivisionById(
+      req.user.userId,
+      id,
+    );
   }
 
   @Patch(':id')

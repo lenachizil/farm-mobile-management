@@ -30,14 +30,21 @@ export class SubdivisionsService {
     }
   }
 
-  async listForMyFarm(ownerId: string) {
+  async listForMyFarm(ownerId: string, activeOnly?: boolean) {
     return this.prisma.subdivision.findMany({
-      where: { farm: { ownerId }, isActive: true },
+      where: {
+        farm: { ownerId },
+        ...(activeOnly ? { isActive: true } : {}),
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async updateMySubdivision(ownerId: string, subdivisionId: string, dto: UpdateSubdivisionDto) {
+  async updateMySubdivision(
+    ownerId: string,
+    subdivisionId: string,
+    dto: UpdateSubdivisionDto,
+  ) {
     const subdivision = await this.prisma.subdivision.findFirst({
       where: { id: subdivisionId, farm: { ownerId } },
       select: { id: true },
@@ -54,5 +61,20 @@ export class SubdivisionsService {
       throwIfSubdivisionNameUniqueError(e);
       throw e;
     }
+  }
+
+  async getMySubdivisionById(ownerId: string, subdivisionId: string) {
+    const subdivision = await this.prisma.subdivision.findFirst({
+      where: {
+        id: subdivisionId,
+        farm: { ownerId },
+      },
+    });
+
+    if (!subdivision) {
+      throw new NotFoundException('Subdivision not found');
+    }
+
+    return subdivision;
   }
 }

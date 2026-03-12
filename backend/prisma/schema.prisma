@@ -21,45 +21,79 @@ enum SubdivisionType {
   OTHER
 }
 
+enum AnimalSpecies {
+  BOVINE
+  PORCINE
+  OVINE
+  CAPRINE
+  EQUINE
+  POULTRY
+  OTHER
+}
+
+enum AnimalSex {
+  MALE
+  FEMALE
+}
+
+enum AnimalStatus {
+  ACTIVE
+  SOLD
+  DECEASED
+  ARCHIVED
+}
+
+enum AnimalLogType {
+  MEDICATION
+  PROCEDURE
+  VACCINATION
+  CHECKUP
+  PRODUCTION
+  NOTE
+}
+
 model User {
-  id                 String    @id @default(uuid())
-  email              String    @unique
+  id                 String   @id @default(uuid())
+  email              String   @unique
   passwordHash       String
-  role               Role      @default(OWNER)
-  mustChangePassword Boolean   @default(false)
-  isActive           Boolean   @default(true)
+  role               Role     @default(OWNER)
+  mustChangePassword Boolean  @default(false)
+  isActive           Boolean  @default(true)
   firstName          String
   lastName           String
-  phoneNumber        String    @unique
+  phoneNumber        String   @unique
   birthDate          DateTime
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  farmOwned          Farm?              @relation("OwnerFarm")
+  farmOwned Farm? @relation("OwnerFarm")
 
-  farmId             String?
-  farm               Farm?              @relation("FarmEmployees", fields: [farmId], references: [id])
+  farmId String?
+  farm   Farm?   @relation("FarmEmployees", fields: [farmId], references: [id])
 
-  subdivisionId      String?
-  subdivision        Subdivision?       @relation("SubdivisionEmployees", fields: [subdivisionId], references: [id])
+  subdivisionId String?
+  subdivision   Subdivision? @relation("SubdivisionEmployees", fields: [subdivisionId], references: [id])
 
-  @@index([farmId])       
-  @@index([subdivisionId]) 
+  animalLogs AnimalLog[] @relation("AnimalLogCreatedBy")
+
+  @@index([farmId])
+  @@index([subdivisionId])
 }
 
 model Farm {
-  id           String    @id @default(uuid())
-  ownerId      String    @unique
-  name         String
-  address      String
-  areaHa       Float?
-  description  String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id          String   @id @default(uuid())
+  ownerId     String   @unique
+  name        String
+  address     String
+  areaHa      Float?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  owner        User      @relation("OwnerFarm", fields: [ownerId], references: [id])
-  employees    User[]    @relation("FarmEmployees")
+  owner        User          @relation("OwnerFarm", fields: [ownerId], references: [id])
+  employees    User[]        @relation("FarmEmployees")
   subdivisions Subdivision[]
+  animals      Animal[]
 }
 
 model Subdivision {
@@ -71,9 +105,60 @@ model Subdivision {
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
-  farm      Farm            @relation(fields: [farmId], references: [id])
-  employees User[]          @relation("SubdivisionEmployees")
+  farm      Farm     @relation(fields: [farmId], references: [id])
+  employees User[]   @relation("SubdivisionEmployees")
+  animals   Animal[]
 
-  @@unique([farmId, name])  
-  @@index([farmId])         
+  @@unique([farmId, name])
+  @@index([farmId])
+}
+
+model Animal {
+  id            String        @id @default(uuid())
+  farmId        String
+  subdivisionId String
+  code          String
+  name          String?
+  species       AnimalSpecies
+  breed         String
+  sex           AnimalSex
+  birthDate     DateTime
+  status        AnimalStatus  @default(ACTIVE)
+  photoUrl      String?
+  qrCodeValue   String        @unique
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  farm        Farm        @relation(fields: [farmId], references: [id])
+  subdivision Subdivision @relation(fields: [subdivisionId], references: [id])
+  logs        AnimalLog[]
+
+  @@unique([farmId, code])
+  @@index([farmId])
+  @@index([subdivisionId])
+  @@index([status])
+  @@index([species])
+}
+
+model AnimalLog {
+  id           String        @id @default(uuid())
+  animalId     String
+  type         AnimalLogType
+  title        String
+  description  String?
+  eventDate    DateTime
+  numericValue Float?
+  unit         String?
+  createdById  String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  animal    Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  createdBy User   @relation("AnimalLogCreatedBy", fields: [createdById], references: [id])
+
+  @@index([animalId])
+  @@index([type])
+  @@index([eventDate])
+  @@index([createdById])
 }

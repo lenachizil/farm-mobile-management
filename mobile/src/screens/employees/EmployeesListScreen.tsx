@@ -86,7 +86,7 @@ export function EmployeesListScreen({ navigation }: any) {
   useFocusEffect(
     useCallback(() => {
       refetch();
-    }, [refetch])
+    }, [refetch]),
   );
 
   const filtered = useMemo(() => {
@@ -102,7 +102,7 @@ export function EmployeesListScreen({ navigation }: any) {
       (e) =>
         `${e.firstName} ${e.lastName}`.toLowerCase().includes(q) ||
         e.email.toLowerCase().includes(q) ||
-        e.subdivision?.name.toLowerCase().includes(q)
+        e.subdivision?.name.toLowerCase().includes(q),
     );
   }, [employees, filter, query]);
 
@@ -174,25 +174,23 @@ export function EmployeesListScreen({ navigation }: any) {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.listCard}>
-          {filtered.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <EmployeeCard
-                item={item}
-                onPress={() =>
-                  navigation.navigate("EmployeeDetail", {
-                    employeeId: item.id,
-                  })
-                }
-              />
-              {index < filtered.length - 1 && <View style={styles.divider} />}
-            </React.Fragment>
-          ))}
+        {filtered.map((item) => (
+          <EmployeeCard
+            key={item.id}
+            item={item}
+            onPress={() =>
+              navigation.navigate("EmployeeDetail", {
+                employeeId: item.id,
+              })
+            }
+          />
+        ))}
 
-          {filtered.length === 0 && (
+        {filtered.length === 0 && (
+          <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>Niciun angajat găsit.</Text>
-          )}
-        </View>
+          </View>
+        )}
       </ScrollView>
 
       <Pressable
@@ -284,19 +282,7 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: 20,
     paddingBottom: 100,
-  },
-
-  listCard: {
-    backgroundColor: colors.warmWhite,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginLeft: 72,
+    gap: 8,
   },
 
   card: {
@@ -305,6 +291,10 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 13,
+    backgroundColor: colors.warmWhite,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cardPressed: { backgroundColor: colors.border },
 
@@ -348,12 +338,18 @@ const styles = StyleSheet.create({
     color: colors.inkPale,
   },
 
+  emptyCard: {
+    backgroundColor: colors.warmWhite,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 20,
+  },
   emptyText: {
     fontFamily: "DMSans_400Regular",
     fontSize: 14,
-    color: colors.inkPale,
+    color: colors.inkSoft,
     textAlign: "center",
-    padding: 24,
   },
 
   fab: {

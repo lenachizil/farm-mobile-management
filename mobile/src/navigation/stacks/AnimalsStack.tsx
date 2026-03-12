@@ -1,25 +1,22 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-// Placeholder — ecranele pentru animale vor fi adăugate ulterior
-import { View, Text, StyleSheet } from "react-native";
-import { colors } from "../../theme/colors";
-
-function AnimalsPlaceholderScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Animale — în curând</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.bg },
-  text: { fontFamily: "DMSans_500Medium", fontSize: 16, color: colors.inkSoft },
-});
+import { AnimalsListScreen } from "../../screens/animals/AnimalsListScreen";
+import { AnimalDetailsScreen } from "../../screens/animals/AnimalDetailsScreen";
+import { CreateAnimalScreen } from "../../screens/animals/CreateAnimalScreen";
+import { EditAnimalScreen } from "../../screens/animals/EditAnimalScreen";
+import { CreateAnimalLogScreen } from "../../screens/animals/CreateAnimalLogScreen";
+import { EditAnimalLogScreen } from "../../screens/animals/EditAnimalLogScreen";
+import { AnimalLogDetailsScreen } from "../../screens/animals/AnimalLogDetailsScreen";
 
 export type AnimalsStackParamList = {
   AnimalsList: undefined;
+  AnimalDetails: { animalId: string };
+  AnimalLogDetails: { logId: string };
+  CreateAnimal: undefined;
+  EditAnimal: { animalId: string };
+  CreateAnimalLog: { animalId: string };
+  EditAnimalLog: { logId: string };
 };
 
 const Stack = createNativeStackNavigator<AnimalsStackParamList>();
@@ -27,7 +24,13 @@ const Stack = createNativeStackNavigator<AnimalsStackParamList>();
 export function AnimalsStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="AnimalsList" component={AnimalsPlaceholderScreen} />
+      <Stack.Screen name="AnimalsList" component={AnimalsListScreen} />
+      <Stack.Screen name="AnimalDetails" component={AnimalDetailsScreen} />
+      <Stack.Screen name="AnimalLogDetails" component={AnimalLogDetailsScreen} />
+      <Stack.Screen name="CreateAnimal" component={CreateAnimalScreen} />
+      <Stack.Screen name="EditAnimal" component={EditAnimalScreen} />
+      <Stack.Screen name="CreateAnimalLog" component={CreateAnimalLogScreen} />
+      <Stack.Screen name="EditAnimalLog" component={EditAnimalLogScreen} />
     </Stack.Navigator>
   );
 }

@@ -61,9 +61,7 @@ function SubdivisionCard({
         />
       </View>
       <View style={{ flex: 1 }}>
-        <Text
-          style={[styles.cardName, !item.isActive && styles.textInactive]}
-        >
+        <Text style={[styles.cardName, !item.isActive && styles.textInactive]}>
           {item.name}
         </Text>
         <Text style={styles.cardType}>{TYPE_LABEL[item.type]}</Text>
@@ -118,7 +116,10 @@ export function SubdivisionsListScreen({ navigation }: any) {
       );
     }
 
-    return [...list.filter((s) => s.isActive), ...list.filter((s) => !s.isActive)];
+    return [
+      ...list.filter((s) => s.isActive),
+      ...list.filter((s) => !s.isActive),
+    ];
   }, [subdivisions, filter, query]);
 
   const activeCount = subdivisions.filter((s) => s.isActive).length;
@@ -189,25 +190,23 @@ export function SubdivisionsListScreen({ navigation }: any) {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.listCard}>
-          {filtered.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <SubdivisionCard
-                item={item}
-                onPress={() =>
-                  navigation.navigate("SubdivisionDetail", {
-                    subdivisionId: item.id,
-                  })
-                }
-              />
-              {index < filtered.length - 1 && <View style={styles.divider} />}
-            </React.Fragment>
-          ))}
+        {filtered.map((item) => (
+          <SubdivisionCard
+            key={item.id}
+            item={item}
+            onPress={() =>
+              navigation.navigate("SubdivisionDetail", {
+                subdivisionId: item.id,
+              })
+            }
+          />
+        ))}
 
-          {filtered.length === 0 && (
+        {filtered.length === 0 && (
+          <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>Nici o subdiviziune găsită.</Text>
-          )}
-        </View>
+          </View>
+        )}
       </ScrollView>
 
       <Pressable
@@ -270,6 +269,7 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: 20,
     paddingBottom: 100,
+    gap: 8,
   },
 
   filterRow: {
@@ -299,25 +299,16 @@ const styles = StyleSheet.create({
     color: colors.warmWhite,
   },
 
-  listCard: {
-    backgroundColor: colors.warmWhite,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginLeft: 66,
-  },
-
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 13,
+    backgroundColor: colors.warmWhite,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cardPressed: { backgroundColor: colors.border },
   typeIcon: {
@@ -351,6 +342,13 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 11,
     color: colors.inkPale,
+  },
+  emptyCard: {
+    marginTop: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
   },
   emptyText: {
     fontFamily: "DMSans_400Regular",

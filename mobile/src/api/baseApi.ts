@@ -4,6 +4,6 @@ import { baseQueryWithAuth } from "./baseQueryWithAuth";
 export const baseApi = createApi({
   reducerPath: "baseApi",
   baseQuery: baseQueryWithAuth,
-  tagTypes: ["Me", "Farm", "Subdivision", "Employee"],
+  tagTypes: ["Me", "Farm", "Subdivision", "Employee", "Animal"],
   endpoints: () => ({}),
 });

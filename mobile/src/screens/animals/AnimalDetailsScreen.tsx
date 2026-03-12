@@ -1,0 +1,576 @@
+import React, { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+
+import { colors } from "../../theme/colors";
+import { Screen } from "../../components/layout/Screen";
+import { InfoRow } from "../../components/ui/InfoRow";
+import {
+  useGetAnimalByIdQuery,
+  useGetAnimalLogsQuery,
+} from "../../features/animals/animalApi";
+import {
+  ANIMAL_SEX_LABELS,
+  ANIMAL_SPECIES_ICONS,
+  ANIMAL_SPECIES_LABELS,
+  formatAnimalAge,
+} from "../../features/animals/animalDisplay";
+import {
+  ANIMAL_LOG_FILTER_OPTIONS,
+  ANIMAL_LOG_TYPE_ICONS,
+  formatAnimalLogDate,
+} from "../../features/animals/animalLogDisplay";
+import type { AnimalLogType } from "../../features/animals/animalTypes";
+
+function LogRow({
+  item,
+  onPress,
+}: {
+  item: {
+    id: string;
+    type: AnimalLogType;
+    title: string;
+    description: string | null;
+    eventDate: string;
+    numericValue: number | null;
+    unit: string | null;
+    createdBy: {
+      firstName: string;
+      lastName: string;
+    };
+  };
+  onPress: () => void;
+}) {
+  const secondaryParts = [formatAnimalLogDate(item.eventDate)];
+
+  if (item.numericValue !== null && item.unit) {
+    secondaryParts.push(`${item.numericValue} ${item.unit}`);
+  }
+
+  secondaryParts.push(`${item.createdBy.firstName} ${item.createdBy.lastName}`);
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.logRow, pressed && styles.logRowPressed]}
+      onPress={onPress}
+    >
+      <View style={styles.logIconWrap}>
+        <MaterialCommunityIcons
+          name={ANIMAL_LOG_TYPE_ICONS[item.type]}
+          size={16}
+          color={colors.sageDark}
+        />
+      </View>
+
+      <View style={styles.logContent}>
+        <Text style={styles.logTitle}>{item.title}</Text>
+        <Text style={styles.logSubtitle}>{secondaryParts.join(" · ")}</Text>
+        {item.description ? (
+          <Text style={styles.logDescription}>{item.description}</Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+export function AnimalDetailsScreen({ navigation, route }: any) {
+  const { animalId } = route.params;
+  const [filterType, setFilterType] = useState<AnimalLogType | undefined>();
+
+  const { data: animal, isLoading, isError } = useGetAnimalByIdQuery(animalId);
+
+  const { data: logs = [], isLoading: logsLoading } = useGetAnimalLogsQuery(
+    {
+      animalId,
+      params: filterType ? { type: filterType } : undefined,
+    },
+    { skip: !animal },
+  );
+
+  const infoTiles = useMemo(() => {
+    if (!animal) {
+      return [];
+    }
+
+    return [
+      { label: "Specie", value: ANIMAL_SPECIES_LABELS[animal.species] },
+      { label: "Sex", value: ANIMAL_SEX_LABELS[animal.sex] },
+      { label: "Vârstă", value: formatAnimalAge(animal.birthDate) },
+      { label: "Sector", value: animal.subdivision.name },
+    ];
+  }, [animal]);
+
+  if (isLoading) {
+    return (
+      <Screen>
+        <View style={styles.centered}>
+          <Text style={styles.loadingText}>Se încarcă animalul...</Text>
+        </View>
+      </Screen>
+    );
+  }
+
+  if (isError || !animal) {
+    return (
+      <Screen>
+        <View style={styles.centered}>
+          <Text style={styles.loadingText}>
+            Animalul nu a putut fi încărcat.
+          </Text>
+          <Pressable onPress={() => navigation.goBack()}>
+            <Text style={styles.bottomLink}>Înapoi</Text>
+          </Pressable>
+        </View>
+      </Screen>
+    );
+  }
+
+  const displayName = animal.name || animal.code;
+
+  return (
+    <Screen edges={["left", "right"]}>
+      <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+        <View style={styles.hero}>
+          <View style={styles.heroIconShell}>
+            <View style={styles.heroIconCard}>
+              <MaterialCommunityIcons
+                name={ANIMAL_SPECIES_ICONS[animal.species]}
+                size={42}
+                color={colors.sage}
+              />
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.content}>
+          <View style={styles.titleBlock}>
+            <Text style={styles.animalName}>{displayName}</Text>
+
+            <View style={styles.metaRow}>
+              <View style={styles.codeBadge}>
+                <Text style={styles.codeBadgeText}>#{animal.code}</Text>
+              </View>
+
+              {!!animal.breed && (
+                <Text style={styles.breedText}>{animal.breed}</Text>
+              )}
+            </View>
+
+            <View style={styles.birthInlineRow}>
+              <MaterialCommunityIcons
+                name="calendar-month-outline"
+                size={15}
+                color={colors.inkPale}
+              />
+              <Text style={styles.birthInlineText}>
+                Născut la {formatAnimalLogDate(animal.birthDate)}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.grid}>
+            {infoTiles.map((tile) => (
+              <InfoRow
+                key={tile.label}
+                label={tile.label}
+                value={tile.value}
+                variant="tile"
+              />
+            ))}
+          </View>
+
+          {animal.notes ? (
+            <View style={styles.notesCard}>
+              <Text style={styles.notesLabel}>Descriere</Text>
+              <Text style={styles.notesValue}>{animal.notes}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.logsSection}>
+            <View style={styles.logsSectionHeader}>
+              <Text style={styles.logsHeading}>ISTORIC</Text>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.addButton,
+                  pressed && styles.addButtonPressed,
+                ]}
+                onPress={() =>
+                  navigation.navigate("CreateAnimalLog", {
+                    animalId: animal.id,
+                  })
+                }
+              >
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={16}
+                  color={colors.warmWhite}
+                />
+                <Text style={styles.addButtonText}>Adaugă</Text>
+              </Pressable>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterScroll}
+            >
+              {ANIMAL_LOG_FILTER_OPTIONS.map((item) => {
+                const isActive =
+                  item.value === filterType || (!item.value && !filterType);
+
+                return (
+                  <Pressable
+                    key={item.label}
+                    style={[
+                      styles.filterBtn,
+                      isActive && styles.filterBtnActive,
+                    ]}
+                    onPress={() => setFilterType(item.value)}
+                  >
+                    <Text
+                      style={[
+                        styles.filterText,
+                        isActive && styles.filterTextActive,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.logsPanel}>
+              {logsLoading ? (
+                <Text style={styles.emptyText}>Se încarcă...</Text>
+              ) : null}
+
+              {!logsLoading && logs.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  Nu există înregistrări pentru filtrul selectat.
+                </Text>
+              ) : null}
+
+              {!logsLoading &&
+                logs.map((log, index) => (
+                  <View key={log.id}>
+                    <LogRow
+                      item={log}
+                      onPress={() =>
+                        navigation.navigate("AnimalLogDetails", {
+                          logId: log.id,
+                        })
+                      }
+                    />
+                    {index < logs.length - 1 ? (
+                      <View style={styles.logDivider} />
+                    ) : null}
+                  </View>
+                ))}
+            </View>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.editBtn,
+              pressed && styles.editBtnPressed,
+            ]}
+            onPress={() =>
+              navigation.navigate("EditAnimal", { animalId: animal.id })
+            }
+          >
+            <MaterialCommunityIcons
+              name="pencil-outline"
+              size={18}
+              color={colors.sageDark}
+            />
+            <Text style={styles.editBtnText}>Editează animalul</Text>
+          </Pressable>
+
+          <View style={styles.bottomLine}>
+            <Pressable onPress={() => navigation.goBack()}>
+              <Text style={styles.bottomLink}>Înapoi</Text>
+            </Pressable>
+          </View>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    gap: 12,
+  },
+  loadingText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 14,
+    color: colors.inkSoft,
+    textAlign: "center",
+  },
+
+  hero: {
+    height: 216,
+    backgroundColor: "#DDEBDD",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroIconShell: {
+    width: 136,
+    height: 136,
+    borderRadius: 40,
+    backgroundColor: "rgba(253, 251, 248, 0.26)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroIconCard: {
+    width: 106,
+    height: 106,
+    borderRadius: 32,
+    backgroundColor: colors.warmWhite,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: colors.sageDark,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 3,
+  },
+
+  content: {
+    marginTop: -8,
+    backgroundColor: colors.cream,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 40,
+  },
+
+  titleBlock: {
+    paddingHorizontal: 4,
+    marginBottom: 16,
+  },
+  animalName: {
+    fontFamily: "Fraunces_300Light",
+    fontSize: 28,
+    color: colors.ink,
+    lineHeight: 34,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 8,
+    flexWrap: "wrap",
+  },
+  codeBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.border,
+  },
+  codeBadgeText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.sageDark,
+  },
+  breedText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 15,
+    color: colors.inkSoft,
+  },
+  birthInlineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+  },
+  birthInlineText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: colors.inkPale,
+  },
+
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+
+  notesCard: {
+    marginTop: 12,
+    borderRadius: 16,
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+  },
+  notesLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 12,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    color: colors.inkPale,
+  },
+  notesValue: {
+    marginTop: 8,
+    fontFamily: "DMSans_400Regular",
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.inkSoft,
+  },
+
+  logsSection: {
+    marginTop: 26,
+  },
+  logsSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  logsHeading: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 12,
+    letterSpacing: 1.4,
+    color: colors.inkPale,
+  },
+
+  addButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: colors.sageDark,
+  },
+  addButtonPressed: {
+    opacity: 0.86,
+  },
+  addButtonText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.warmWhite,
+  },
+
+  filterScroll: {
+    gap: 8,
+    paddingTop: 14,
+    paddingBottom: 12,
+  },
+  filterBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  filterBtnActive: {
+    backgroundColor: colors.sageDark,
+    borderColor: colors.sageDark,
+  },
+  filterText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.inkSoft,
+  },
+  filterTextActive: {
+    color: colors.warmWhite,
+  },
+
+  logsPanel: {
+    backgroundColor: colors.cream,
+  },
+  logRow: {
+    flexDirection: "row",
+    gap: 12,
+    alignItems: "flex-start",
+    paddingVertical: 12,
+  },
+  logRowPressed: {
+    opacity: 0.72,
+  },
+  logDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginLeft: 42,
+  },
+  logIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
+  },
+  logContent: {
+    flex: 1,
+  },
+  logTitle: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 16,
+    color: colors.ink,
+  },
+  logSubtitle: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    color: colors.inkSoft,
+    marginTop: 3,
+  },
+  logDescription: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.inkSoft,
+    marginTop: 4,
+  },
+
+  emptyText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 14,
+    color: colors.inkSoft,
+    paddingVertical: 12,
+  },
+
+  editBtn: {
+    marginTop: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: colors.warmWhite,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 15,
+  },
+  editBtnPressed: {
+    backgroundColor: colors.border,
+  },
+  editBtnText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 15,
+    color: colors.sageDark,
+  },
+
+  bottomLine: {
+    marginTop: 18,
+    alignItems: "center",
+  },
+  bottomLink: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 14,
+    color: colors.sageDark,
+  },
+});

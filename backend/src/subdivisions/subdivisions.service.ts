@@ -53,10 +53,19 @@ export class SubdivisionsService {
     if (!subdivision) throw new NotFoundException('Subdivision not found');
 
     try {
-      return await this.prisma.subdivision.update({
+      const updated = await this.prisma.subdivision.update({
         where: { id: subdivisionId },
         data: dto,
       });
+
+      if (dto.isActive === false) {
+        await this.prisma.user.updateMany({
+          where: { subdivisionId, isActive: true },
+          data: { isActive: false },
+        });
+      }
+
+      return updated;
     } catch (e: unknown) {
       throwIfSubdivisionNameUniqueError(e);
       throw e;

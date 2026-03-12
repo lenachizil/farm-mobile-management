@@ -51,7 +51,7 @@ export function LoginScreen({ navigation }: any) {
   };
 
   return (
-    <Screen>
+    <Screen edges={["top", "bottom", "left", "right"]}>
       <LoginHero />
 
       <FormScreen>

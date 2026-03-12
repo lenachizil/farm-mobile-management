@@ -3,31 +3,15 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
-import { AppButton } from "../../components/ui/AppButton";
-
-// --- Mock data ---
-const MOCK_USER = { firstName: "Ion", lastName: "Moraru", role: "OWNER" };
-const MOCK_FARM = { name: "Ferma Codru" };
-const MOCK_STATS = {
-  subdivisions: 4,
-  employees: 6,
-  animals: 124,
-  resourcesAlert: 2,
-  tasksActive: 37,
-  tasksNew: 5,
-};
+import { useGetMeQuery } from "../../features/auth/authApi";
 
 function ManageCard({
   icon,
-  iconColor,
-  iconBg,
   title,
   subtitle,
   onPress,
 }: {
   icon: string;
-  iconColor: string;
-  iconBg: string;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -40,11 +24,11 @@ function ManageCard({
       ]}
       onPress={onPress}
     >
-      <View style={[styles.manageIconWrap, { backgroundColor: iconBg }]}>
+      <View style={styles.manageIconWrap}>
         <MaterialCommunityIcons
           name={icon as any}
           size={22}
-          color={iconColor}
+          color={colors.sage}
         />
       </View>
       <Text style={styles.manageTitle}>{title}</Text>
@@ -55,15 +39,11 @@ function ManageCard({
 
 function QuickRow({
   icon,
-  iconColor,
-  iconBg,
   title,
   subtitle,
   onPress,
 }: {
   icon: string;
-  iconColor: string;
-  iconBg: string;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -76,11 +56,11 @@ function QuickRow({
       ]}
       onPress={onPress}
     >
-      <View style={[styles.quickIcon, { backgroundColor: iconBg }]}>
+      <View style={styles.quickIcon}>
         <MaterialCommunityIcons
           name={icon as any}
           size={18}
-          color={iconColor}
+          color={colors.sage}
         />
       </View>
       <View style={{ flex: 1 }}>
@@ -97,113 +77,103 @@ function QuickRow({
 }
 
 export function HomeOwnerScreen({ navigation }: any) {
+  const { data: me } = useGetMeQuery();
+  const firstName = me?.firstName ?? "";
+  const lastName = me?.lastName ?? "";
+  const farmName = me?.farmOwned?.name ?? "";
+
   return (
     <Screen>
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Salut,</Text>
-            <Text style={styles.name}>
-              {MOCK_USER.firstName} {MOCK_USER.lastName}
-            </Text>
-            <View style={styles.badgeRow}>
-              <View style={styles.badgeGreen}>
-                <MaterialCommunityIcons
-                  name="leaf"
-                  size={11}
-                  color={colors.warmWhite}
-                />
-                <Text style={styles.badgeGreenText}>Proprietar</Text>
-              </View>
+          <Text style={styles.greeting}>Salut,</Text>
+          <Text style={styles.name}>
+            {firstName} {lastName}
+          </Text>
+          <View style={styles.badgeRow}>
+            <View style={styles.badgeGreen}>
+              <MaterialCommunityIcons
+                name="leaf"
+                size={11}
+                color={colors.warmWhite}
+              />
+              <Text style={styles.badgeGreenText}>Proprietar</Text>
+            </View>
+            {farmName ? (
               <View style={styles.badgeOutline}>
                 <MaterialCommunityIcons
                   name="map-marker-outline"
                   size={11}
                   color={colors.inkSoft}
                 />
-                <Text style={styles.badgeOutlineText}>{MOCK_FARM.name}</Text>
+                <Text style={styles.badgeOutlineText}>{farmName}</Text>
               </View>
-            </View>
+            ) : null}
           </View>
         </View>
 
-        {/* Gestionare fermă */}
         <Text style={styles.sectionLabel}>GESTIONARE FERMĂ</Text>
 
         <View style={styles.manageGrid}>
           <ManageCard
             icon="leaf"
-            iconColor={colors.sage}
-            iconBg="#E8F4EC"
             title="Ferma mea"
             subtitle="Detalii și setări"
-            onPress={() => navigation.navigate("FarmOverview")}
+            onPress={() =>
+              navigation.navigate("Fermă", { screen: "FarmOverview" })
+            }
           />
           <ManageCard
             icon="layers-outline"
-            iconColor="#6B7FD4"
-            iconBg="#ECEFFE"
             title="Subdiviziuni"
-            subtitle={`${MOCK_STATS.subdivisions} sectoare active`}
-            onPress={() => navigation.navigate("Subdivisions")}
+            subtitle="Gestionare sectoare"
+            onPress={() =>
+              navigation.navigate("Fermă", { screen: "Subdivisions" })
+            }
           />
           <ManageCard
             icon="account-group-outline"
-            iconColor={colors.sage}
-            iconBg="#E8F4EC"
             title="Angajați"
-            subtitle={`${MOCK_STATS.employees} activi`}
-            onPress={() => navigation.navigate("Employees")}
+            subtitle="Echipa fermei"
+            onPress={() =>
+              navigation.navigate("Fermă", { screen: "Employees" })
+            }
           />
           <ManageCard
             icon="chart-bar"
-            iconColor="#C4873A"
-            iconBg="#FDF3E7"
             title="Rapoarte"
             subtitle="Analiză & export"
             onPress={() => {}}
           />
         </View>
 
-        {/* Acces rapid */}
         <Text style={styles.sectionLabel}>ACCES RAPID</Text>
 
         <View style={styles.card}>
           <QuickRow
             icon="cow"
-            iconColor="#5A8F6A"
-            iconBg="#E8F4EC"
             title="Animale"
-            subtitle={`${MOCK_STATS.animals} înregistrate`}
-            onPress={() => {}}
+            subtitle="Gestionare efectiv"
+            onPress={() => navigation.navigate("Animale")}
           />
           <View style={styles.divider} />
           <QuickRow
             icon="package-variant-closed"
-            iconColor="#6B7FD4"
-            iconBg="#ECEFFE"
             title="Resurse"
-            subtitle={`${MOCK_STATS.resourcesAlert} sub prag minim`}
-            onPress={() => {}}
+            subtitle="Stocuri și materiale"
+            onPress={() => navigation.navigate("Resurse")}
           />
           <View style={styles.divider} />
           <QuickRow
             icon="checkbox-marked-outline"
-            iconColor="#C4873A"
-            iconBg="#FDF3E7"
             title="Sarcini"
-            subtitle={`${MOCK_STATS.tasksActive} active, ${MOCK_STATS.tasksNew} noi`}
+            subtitle="Activități planificate"
             onPress={() => {}}
           />
         </View>
-        <AppButton
-          title="Profil"
-          onPress={() => navigation.navigate("Profile")}
-        />
       </ScrollView>
     </Screen>
   );
@@ -211,13 +181,16 @@ export function HomeOwnerScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
     paddingBottom: 40,
     gap: 12,
   },
 
   header: {
+    backgroundColor: colors.border,
+    paddingTop: 28,
+    paddingBottom: 24,
+    paddingHorizontal: 20,
+    gap: 4,
     marginBottom: 4,
   },
   greeting: {
@@ -230,11 +203,12 @@ const styles = StyleSheet.create({
     fontSize: 30,
     color: colors.ink,
     lineHeight: 36,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   badgeRow: {
     flexDirection: "row",
     gap: 8,
+    flexWrap: "wrap",
   },
   badgeGreen: {
     flexDirection: "row",
@@ -273,12 +247,14 @@ const styles = StyleSheet.create({
     color: colors.inkPale,
     letterSpacing: 0.6,
     marginTop: 4,
+    paddingHorizontal: 20,
   },
 
   manageGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
+    paddingHorizontal: 20,
   },
   manageCard: {
     width: "47.5%",
@@ -294,6 +270,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
+    backgroundColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -309,6 +286,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
+    marginHorizontal: 20,
     backgroundColor: colors.warmWhite,
     borderRadius: 16,
     borderWidth: 1,
@@ -333,6 +311,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
+    backgroundColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },

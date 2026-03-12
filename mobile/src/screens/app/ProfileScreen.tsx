@@ -103,21 +103,10 @@ export function ProfileScreen({ navigation }: any) {
     );
   }
 
-  const user = {
-    firstName: me.firstName,
-    lastName: me.lastName,
-    email: me.email,
-    phoneNumber: me.phoneNumber,
-    role: me.role,
-    birthDate: me.birthDate,
-    farmOwned: me.farmOwned,
-    subdivision: me.subdivision,
-  };
-
   const secondaryLabel =
-    user.role === "OWNER" ? user.farmOwned?.name : user.subdivision?.name;
+    me.role === "OWNER" ? me.farmOwned?.name : me.subdivision?.name;
 
-  const secondaryLabelTitle = user.role === "OWNER" ? "Fermă" : "Subdiviziune";
+  const secondaryLabelTitle = me.role === "OWNER" ? "Fermă" : "Subdiviziune";
 
   const handleLogout = () => {
     if (isLogoutLoading) return;
@@ -154,12 +143,12 @@ export function ProfileScreen({ navigation }: any) {
         <View style={styles.greenHeader}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
-              {getInitials(user.firstName, user.lastName)}
+              {getInitials(me.firstName, me.lastName)}
             </Text>
           </View>
 
           <Text style={styles.name}>
-            {user.firstName} {user.lastName}
+            {me.firstName} {me.lastName}
           </Text>
 
           <View style={styles.roleBadge}>
@@ -168,7 +157,7 @@ export function ProfileScreen({ navigation }: any) {
               size={11}
               color={colors.warmWhite}
             />
-            <Text style={styles.roleBadgeText}>{ROLE_LABEL[user.role]}</Text>
+            <Text style={styles.roleBadgeText}>{ROLE_LABEL[me.role]}</Text>
           </View>
 
           {secondaryLabel && (
@@ -177,15 +166,15 @@ export function ProfileScreen({ navigation }: any) {
         </View>
 
         <View style={styles.card}>
-          <InfoRow label="Email" value={user.email} />
+          <InfoRow label="Email" value={me.email} />
           <View style={styles.divider} />
 
-          <InfoRow label="Telefon" value={user.phoneNumber} />
+          <InfoRow label="Telefon" value={me.phoneNumber} />
           <View style={styles.divider} />
 
           <InfoRow
             label="Data nașterii"
-            value={formatDate(user.birthDate)}
+            value={formatDate(me.birthDate)}
           />
 
           {secondaryLabel && (

@@ -2,16 +2,14 @@ import React, { useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "../../components/layout/Screen";
-import { AuthHeader } from "../../components/auth/AuthHeader";
 import { FormScreen } from "../../components/layout/FormScreen";
 import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { DateField } from "../../components/ui/DateField";
 import { SelectField } from "../../components/ui/SelectField";
-import { colors } from "../../theme/colors";
-
 import { useCreateEmployeeMutation } from "../../features/employees/employeeApi";
 import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
+import { colors } from "../../theme/colors";
 
 function onlyDigits(s: string) {
   return s.replace(/\D/g, "");
@@ -101,9 +99,13 @@ export function CreateEmployeeScreen({ navigation }: any) {
 
   return (
     <Screen>
-      <AuthHeader title="Angajat nou" subtitle="Creare angajat nou" />
-
       <FormScreen>
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>Angajat nou</Text>
+            <Text style={styles.subtitle}>Creează un angajat pentru fermă</Text>
+          </View>
+        </View>
         {!isSubdivisionsLoading && !hasSubdivisions && (
           <View style={styles.warningBox}>
             <Text style={styles.warningText}>
@@ -194,6 +196,24 @@ export function CreateEmployeeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  title: {
+    fontFamily: "Fraunces_300Light",
+    fontSize: 28,
+    color: colors.ink,
+    lineHeight: 34,
+  },
+  subtitle: {
+    marginTop: 2,
+    fontFamily: "DMSans_400Regular",
+    fontSize: 14,
+    color: colors.inkSoft,
+  },
+
   row2: { flexDirection: "row", gap: 12 },
   col: { flex: 1 },
 

@@ -3,9 +3,11 @@ import { ActivityIndicator, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { AuthStack } from "./AuthStack";
-import { OwnerStack } from "./OwnerStack";
-import { EmployeeStack } from "./EmployeeStack";
+import { OwnerTabs } from "./OwnerTabs";
+import { EmployeeTabs } from "./EmployeeTabs";
 import { ChangePasswordScreen } from "../screens/auth/ChangePasswordScreen";
+import { CreateFarmScreen } from "../screens/farms/CreateFarmScreen";
+import { CreateSubdivisionScreen } from "../screens/subdivisions/CreateSubdivisionScreen";
 
 import { useAppSelector } from "../store/hooks";
 import { useGetMeQuery } from "../features/auth/authApi";
@@ -18,7 +20,13 @@ export type RootStackParamList = {
   EmployeeApp: undefined;
 };
 
+export type OnboardingStackParamList = {
+  CreateFarm: undefined;
+  CreateSubdivision: undefined;
+};
+
 const Root = createNativeStackNavigator<RootStackParamList>();
+const Onboarding = createNativeStackNavigator<OnboardingStackParamList>();
 
 function OwnerAppContainer() {
   const { data: me, isLoading: isMeLoading } = useGetMeQuery();
@@ -39,13 +47,23 @@ function OwnerAppContainer() {
 
   const hasSubdivisions = subdivisions.length > 0;
 
-  return (
-    <OwnerStack
-      key={`${hasFarm}-${hasSubdivisions}`}
-      hasFarm={hasFarm}
-      hasSubdivisions={hasSubdivisions}
-    />
-  );
+  if (!hasFarm) {
+    return (
+      <Onboarding.Navigator screenOptions={{ headerShown: false }}>
+        <Onboarding.Screen name="CreateFarm" component={CreateFarmScreen} />
+      </Onboarding.Navigator>
+    );
+  }
+
+  if (!hasSubdivisions) {
+    return (
+      <Onboarding.Navigator screenOptions={{ headerShown: false }}>
+        <Onboarding.Screen name="CreateSubdivision" component={CreateSubdivisionScreen} />
+      </Onboarding.Navigator>
+    );
+  }
+
+  return <OwnerTabs />;
 }
 
 export function RootNavigator() {
@@ -72,7 +90,7 @@ export function RootNavigator() {
       ) : user?.mustChangePassword ? (
         <Root.Screen name="ChangePassword" component={ChangePasswordScreen} />
       ) : user?.role === "EMPLOYEE" ? (
-        <Root.Screen name="EmployeeApp" component={EmployeeStack} />
+        <Root.Screen name="EmployeeApp" component={EmployeeTabs} />
       ) : (
         <Root.Screen name="OwnerApp" component={OwnerAppContainer} />
       )}

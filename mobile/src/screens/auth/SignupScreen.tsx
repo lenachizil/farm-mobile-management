@@ -7,7 +7,14 @@ import { FormScreen } from "../../components/layout/FormScreen";
 import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { DateField } from "../../components/ui/DateField";
+import { RequirementRow, StrengthBars } from "../../components/ui/PasswordStrength";
 import { colors } from "../../theme/colors";
+import {
+  getPasswordHints,
+  getPasswordStrength,
+  STRENGTH_COLOR,
+  Strength,
+} from "../../utils/passwordStrength";
 
 import { useSignupMutation } from "../../features/auth/authApi";
 import { saveAccessToken } from "../../features/auth/authStorage";
@@ -39,14 +46,18 @@ export function SignupScreen({ navigation }: any) {
 
   const phone = useMemo(() => onlyDigits(phoneRaw).slice(0, 8), [phoneRaw]);
 
+  const hints = useMemo(() => getPasswordHints(password), [password]);
+  const strength = useMemo(() => getPasswordStrength(password), [password]);
+  const confirmOk = confirm.length > 0 && confirm === password;
+
   const canSubmit =
     firstName.trim().length > 0 &&
     lastName.trim().length > 0 &&
     birthDate !== null &&
     email.trim().length > 0 &&
     phone.length === 8 &&
-    password.length >= 8 &&
-    confirm === password;
+    hints.minLen &&
+    confirmOk;
 
   const handleSignup = async () => {
     if (!canSubmit || !birthDate) return;
@@ -79,7 +90,7 @@ export function SignupScreen({ navigation }: any) {
   };
 
   return (
-    <Screen>
+    <Screen edges={["top", "bottom", "left", "right"]}>
       <AuthHeader title="Cont nou" subtitle="Înregistrare proprietar fermă" />
 
       <FormScreen>
@@ -134,13 +145,29 @@ export function SignupScreen({ navigation }: any) {
           secureTextEntry
         />
 
+        {password.length > 0 && (
+          <View style={styles.strengthWrap}>
+            <StrengthBars score={strength.score} />
+            <Text style={[styles.strengthText, { color: STRENGTH_COLOR[strength.label as Strength] }]}>
+              Putere: {strength.label}
+            </Text>
+            <RequirementRow ok={hints.minLen} text="Minim 8 caractere" />
+            <RequirementRow ok={hints.hasUpper && hints.hasDigit} text="O literă mare și o cifră" />
+            <RequirementRow ok={hints.hasSpecial} text="Un caracter special (recomandat)" />
+          </View>
+        )}
+
         <AppInput
           label="Confirmă parola"
           value={confirm}
           onChangeText={setConfirm}
-          placeholder="••••••••"
+          placeholder="········"
           secureTextEntry
         />
+
+        {!confirmOk && confirm.length > 0 && (
+          <Text style={styles.errorText}>Parolele nu coincid.</Text>
+        )}
 
         <AppButton
           title={isLoading ? "Se creează contul..." : "Creează cont"}
@@ -162,6 +189,18 @@ export function SignupScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   row2: { flexDirection: "row", gap: 12 },
   col: { flex: 1 },
+
+  strengthWrap: { gap: 6 },
+  strengthText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 12,
+    marginBottom: 2,
+  },
+  errorText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: colors.danger,
+  },
 
   bottomLine: {
     marginTop: 6,

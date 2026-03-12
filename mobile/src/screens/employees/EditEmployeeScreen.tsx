@@ -200,7 +200,7 @@ export function EditEmployeeScreen({ navigation, route }: any) {
       <FormScreen>
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Editare angajat</Text>
+            <Text style={styles.title}>Editează angajatul</Text>
             <Text style={styles.subtitle}>
               {employee.firstName} {employee.lastName}
             </Text>

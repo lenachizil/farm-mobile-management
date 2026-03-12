@@ -133,7 +133,6 @@ export function EmployeeDetailScreen({ navigation, route }: any) {
             label="Status"
             value={employee.isActive ? "Activ" : "Inactiv"}
           />
-          <View style={styles.divider} />
         </View>
 
         <Pressable

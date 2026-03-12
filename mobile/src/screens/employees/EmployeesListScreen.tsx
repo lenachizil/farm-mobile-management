@@ -55,14 +55,11 @@ function EmployeeCard({
       </View>
 
       {item.isActive ? (
-        <View style={styles.activeRow}>
-          <View style={styles.activeDot} />
-          <MaterialCommunityIcons
-            name="chevron-right"
-            size={18}
-            color={colors.inkPale}
-          />
-        </View>
+        <MaterialCommunityIcons
+          name="chevron-right"
+          size={18}
+          color={colors.inkPale}
+        />
       ) : (
         <View style={styles.inactiveBadge}>
           <Text style={styles.inactiveBadgeText}>Inactiv</Text>
@@ -81,14 +78,10 @@ export function EmployeesListScreen({ navigation }: any) {
     isLoading,
     refetch,
   } = useGetEmployeesQuery(undefined, {
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
     refetchOnReconnect: true,
   });
 
-  const { data: farm } = useGetMyFarmQuery(undefined, {
-    refetchOnMountOrArgChange: true,
-  });
+  const { data: farm } = useGetMyFarmQuery();
 
   useFocusEffect(
     useCallback(() => {
@@ -231,11 +224,11 @@ const styles = StyleSheet.create({
     fontFamily: "Fraunces_300Light",
     fontSize: 28,
     color: colors.ink,
-    lineHeight: 32,
+    lineHeight: 34,
   },
   subtitle: {
     fontFamily: "DMSans_400Regular",
-    fontSize: 13,
+    fontSize: 14,
     color: colors.inkSoft,
     marginTop: 2,
   },
@@ -341,18 +334,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.inkSoft,
     marginTop: 1,
-  },
-
-  activeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  activeDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.sage,
   },
 
   inactiveBadge: {

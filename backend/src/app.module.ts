@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { FarmsModule } from './farms/farms.module';
 import { SubdivisionsModule } from './subdivisions/subdivisions.module';
+import { AnimalsModule } from './animals/animals.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { SubdivisionsModule } from './subdivisions/subdivisions.module';
     AuthModule,
     FarmsModule,
     SubdivisionsModule,
+    AnimalsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

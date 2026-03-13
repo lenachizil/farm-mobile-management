@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -24,6 +25,8 @@ import {
   extractErrorMessage,
 } from "../../features/animals/animalFormHelpers";
 import { useCreateAnimalMutation } from "../../features/animals/animalApi";
+import { uploadAnimalImage } from "../../features/animals/animalImageUpload";
+import { pickAnimalImageFromLibrary } from "../../features/animals/animalImagePicker";
 import type {
   AnimalSex,
   AnimalSpecies,
@@ -45,6 +48,7 @@ export function CreateAnimalScreen({ navigation }: any) {
   const [subdivisionId, setSubdivisionId] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState("");
   const [notes, setNotes] = useState("");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const { data: subdivisions = [], isLoading: isSubdivisionsLoading } =
     useGetMySubdivisionsQuery(
@@ -73,8 +77,44 @@ export function CreateAnimalScreen({ navigation }: any) {
     birthDate,
     subdivisionId,
     hasSubdivisions,
-    isLoading,
+    isLoading: isLoading || isUploadingImage,
   });
+
+  const handlePickImage = async () => {
+    try {
+      const uri = await pickAnimalImageFromLibrary({
+        quality: 0.8,
+      });
+
+      if (!uri) {
+        return;
+      }
+
+      const normalizedCode = code.trim().toUpperCase() || "animal";
+
+      setIsUploadingImage(true);
+
+      const uploadedUrl = await uploadAnimalImage({
+        uri,
+        animalCode: normalizedCode,
+      });
+
+      setPhotoUrl(uploadedUrl);
+      Alert.alert("Succes", "Imaginea a fost încărcată.");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Imaginea nu a putut fi încărcată.";
+      Alert.alert("Eroare", message);
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setPhotoUrl("");
+  };
 
   const onSubmit = async () => {
     if (!canSubmit || !species || !sex || !birthDate || !subdivisionId) {
@@ -188,14 +228,60 @@ export function CreateAnimalScreen({ navigation }: any) {
           placeholder="Selectează sectorul"
         />
 
-        <AppInput
-          label="Poză URL"
-          value={photoUrl}
-          onChangeText={setPhotoUrl}
-          placeholder="https://..."
-          autoCapitalize="none"
-          keyboardType="url"
-        />
+        <View style={styles.photoGroup}>
+          <Text style={styles.photoLabel}>Poză animal</Text>
+          <Text style={styles.photoHint}>
+            Alege o poză din galerie. O poți schimba sau elimina înainte de
+            salvare.
+          </Text>
+
+          {photoUrl ? (
+            <View style={styles.photoCard}>
+              <Image source={{ uri: photoUrl }} style={styles.photoPreview} />
+              <View style={styles.photoActions}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.secondaryPhotoBtn,
+                    pressed && styles.secondaryPhotoBtnPressed,
+                  ]}
+                  onPress={handlePickImage}
+                  disabled={isUploadingImage}
+                >
+                  <Text style={styles.secondaryPhotoBtnText}>
+                    Schimbă poza
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.removePhotoBtn,
+                    pressed && styles.removePhotoBtnPressed,
+                  ]}
+                  onPress={handleRemoveImage}
+                  disabled={isUploadingImage}
+                >
+                  <Text style={styles.removePhotoBtnText}>Elimină</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable
+              style={({ pressed }) => [
+                styles.uploadBox,
+                pressed && styles.uploadBoxPressed,
+              ]}
+              onPress={handlePickImage}
+              disabled={isUploadingImage}
+            >
+              <Text style={styles.uploadTitle}>
+                {isUploadingImage ? "Se încarcă imaginea..." : "Adaugă poză"}
+              </Text>
+              <Text style={styles.uploadSubtitle}>
+                Selectează o imagine din galerie pentru acest animal.
+              </Text>
+            </Pressable>
+          )}
+        </View>
 
         <View style={styles.notesGroup}>
           <Text style={styles.notesLabel}>Descriere</Text>
@@ -215,8 +301,14 @@ export function CreateAnimalScreen({ navigation }: any) {
         </Text>
 
         <AppButton
-          title={isLoading ? "Se creează..." : "Creează animal"}
-          disabled={!canSubmit}
+          title={
+            isUploadingImage
+              ? "Se încarcă poza..."
+              : isLoading
+                ? "Se creează..."
+                : "Creează animal"
+          }
+          disabled={!canSubmit || isUploadingImage}
           onPress={onSubmit}
         />
 
@@ -272,6 +364,99 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: colors.inkSoft,
+  },
+
+  photoGroup: {
+    gap: 6,
+  },
+  photoLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.inkSoft,
+  },
+  photoHint: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
+  },
+  uploadBox: {
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  uploadBoxPressed: {
+    opacity: 0.84,
+  },
+  uploadTitle: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 15,
+    color: colors.ink,
+  },
+  uploadSubtitle: {
+    marginTop: 4,
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.inkSoft,
+  },
+  photoCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    padding: 12,
+    gap: 12,
+  },
+  photoPreview: {
+    width: "100%",
+    height: 220,
+    borderRadius: 12,
+    backgroundColor: colors.border,
+  },
+  photoActions: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  secondaryPhotoBtn: {
+    flex: 1,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    paddingVertical: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryPhotoBtnPressed: {
+    backgroundColor: colors.border,
+  },
+  secondaryPhotoBtnText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.sageDark,
+  },
+  removePhotoBtn: {
+    flex: 1,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#F2C6C5",
+    backgroundColor: "#FFF6F5",
+    paddingVertical: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removePhotoBtnPressed: {
+    opacity: 0.82,
+  },
+  removePhotoBtnText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.danger,
   },
 
   notesGroup: {

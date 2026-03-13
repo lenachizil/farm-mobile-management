@@ -7,6 +7,7 @@ import {
   IsUrl,
   IsUUID,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 import { AnimalSex, AnimalSpecies, AnimalStatus } from '@prisma/client';
 
@@ -50,6 +51,7 @@ export class UpdateAnimalDto {
   status?: AnimalStatus;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== '')
   @IsUrl()
   photoUrl?: string;
 

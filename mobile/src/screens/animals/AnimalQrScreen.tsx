@@ -146,8 +146,8 @@ export function AnimalQrScreen({ route, navigation }: Props) {
             color={colors.sage}
           />
           <Text style={styles.helperText}>
-            Scanează acest cod pentru a deschide rapid fișa animalului în
-            aplicație.
+            Salvează acest cod QR pentru a-l imprima și atașa pe plăcuța de
+            identificare a animalului.
           </Text>
         </View>
 

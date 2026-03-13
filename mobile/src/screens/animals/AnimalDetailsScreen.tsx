@@ -1,5 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { colors } from "../../theme/colors";
@@ -25,9 +32,7 @@ function InfoTile({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.infoTile}>
       <Text style={styles.infoTileLabel}>{label}</Text>
-      <Text style={styles.infoTileValue} numberOfLines={1}>
-        {value}
-      </Text>
+      <Text style={styles.infoTileValue}>{value}</Text>
     </View>
   );
 }
@@ -136,14 +141,21 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
   }
 
   const displayName = animal.name || animal.code;
+  const photoUrl = animal.photoUrl ?? undefined;
+  const hasPhoto = !!photoUrl;
 
   return (
     <Screen edges={["left", "right"]}>
       <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <Pressable
-            style={({ pressed }) => [styles.qrButton, pressed && styles.qrButtonPressed]}
-            onPress={() => navigation.navigate("AnimalQrScreen", { animalId: animal.id })}
+            style={({ pressed }) => [
+              styles.qrButton,
+              pressed && styles.qrButtonPressed,
+            ]}
+            onPress={() =>
+              navigation.navigate("AnimalQrScreen", { animalId: animal.id })
+            }
           >
             <MaterialCommunityIcons
               name="qrcode"
@@ -152,15 +164,25 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
             />
           </Pressable>
 
-          <View style={styles.heroIconShell}>
-            <View style={styles.heroIconCard}>
-              <MaterialCommunityIcons
-                name={ANIMAL_SPECIES_ICONS[animal.species]}
-                size={42}
-                color={colors.sage}
+          {hasPhoto ? (
+            <View style={styles.heroPhotoWrap}>
+              <Image
+                source={{ uri: photoUrl }}
+                style={styles.heroPhoto}
+                resizeMode="cover"
               />
             </View>
-          </View>
+          ) : (
+            <View style={styles.heroIconShell}>
+              <View style={styles.heroIconCard}>
+                <MaterialCommunityIcons
+                  name={ANIMAL_SPECIES_ICONS[animal.species]}
+                  size={42}
+                  color={colors.sage}
+                />
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.content}>
@@ -335,7 +357,7 @@ const styles = StyleSheet.create({
   },
 
   hero: {
-    height: 216,
+    height: 252,
     backgroundColor: "#DDEBDD",
     alignItems: "center",
     justifyContent: "center",
@@ -353,9 +375,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.border,
+    zIndex: 20,
+    elevation: 8,
   },
   qrButtonPressed: {
     backgroundColor: colors.border,
+  },
+  heroPhotoWrap: {
+    width: "90%",
+    height: 188,
+    borderRadius: 24,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    shadowColor: colors.sageDark,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 4,
+  },
+  heroPhoto: {
+    width: "100%",
+    height: "100%",
   },
   heroIconShell: {
     width: 136,
@@ -377,6 +419,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 18,
     elevation: 3,
+    overflow: "hidden",
   },
 
   content: {

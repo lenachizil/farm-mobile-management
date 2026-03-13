@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -18,7 +20,6 @@ import { useGetMeQuery } from "../../features/auth/authApi";
 import {
   ANIMAL_SEX_OPTIONS,
   ANIMAL_SPECIES_OPTIONS,
-  ANIMAL_STATUS_LABELS,
   ANIMAL_STATUS_OPTIONS,
   formatDateToIso,
   parseDate,
@@ -29,6 +30,11 @@ import {
   useGetAnimalByIdQuery,
   useUpdateAnimalMutation,
 } from "../../features/animals/animalApi";
+import {
+  deleteAnimalImageByUrl,
+  uploadAnimalImage,
+} from "../../features/animals/animalImageUpload";
+import { pickAnimalImageFromLibrary } from "../../features/animals/animalImagePicker";
 import type {
   AnimalSex,
   AnimalSpecies,
@@ -46,6 +52,7 @@ export function EditAnimalScreen({ navigation, route }: any) {
     isLoading: isAnimalLoading,
     isError,
   } = useGetAnimalByIdQuery(animalId);
+
   const [updateAnimal, { isLoading }] = useUpdateAnimalMutation();
   const [archiveAnimal, { isLoading: isArchiving }] =
     useArchiveAnimalMutation();
@@ -59,8 +66,12 @@ export function EditAnimalScreen({ navigation, route }: any) {
   const [subdivisionId, setSubdivisionId] = useState<string | null>(null);
   const [status, setStatus] =
     useState<Exclude<AnimalStatus, "ARCHIVED">>("ACTIVE");
-  const [photoUrl, setPhotoUrl] = useState("");
   const [notes, setNotes] = useState("");
+
+  const [currentPhotoUrl, setCurrentPhotoUrl] = useState<string | null>(null);
+  const [pickedImageUri, setPickedImageUri] = useState<string | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const { data: subdivisions = [], isLoading: isSubdivisionsLoading } =
     useGetMySubdivisionsQuery(undefined, {
@@ -80,8 +91,11 @@ export function EditAnimalScreen({ navigation, route }: any) {
     setBirthDate(parseDate(animal.birthDate));
     setSubdivisionId(animal.subdivisionId);
     setStatus(animal.status === "ARCHIVED" ? "ACTIVE" : animal.status);
-    setPhotoUrl(animal.photoUrl ?? "");
     setNotes(animal.notes ?? "");
+
+    setCurrentPhotoUrl(animal.photoUrl ?? null);
+    setPickedImageUri(null);
+    setRemovePhoto(false);
   }, [animal]);
 
   const subdivisionOptions = useMemo(
@@ -94,6 +108,28 @@ export function EditAnimalScreen({ navigation, route }: any) {
       })),
     [subdivisions],
   );
+
+  const previewImageUri = removePhoto
+    ? null
+    : pickedImageUri || currentPhotoUrl || null;
+
+  const pickImage = async () => {
+    const uri = await pickAnimalImageFromLibrary({
+      quality: 0.8,
+    });
+
+    if (!uri) {
+      return;
+    }
+
+    setPickedImageUri(uri);
+    setRemovePhoto(false);
+  };
+
+  const handleRemoveImage = () => {
+    setPickedImageUri(null);
+    setRemovePhoto(true);
+  };
 
   if (isAnimalLoading || isSubdivisionsLoading) {
     return (
@@ -125,6 +161,13 @@ export function EditAnimalScreen({ navigation, route }: any) {
   const normalizedBirthDate = birthDate ? formatDateToIso(birthDate) : null;
   const initialBirthDate = animal.birthDate.slice(0, 10);
 
+  const originalPhotoUrl = animal.photoUrl ?? null;
+  const finalPhotoState = removePhoto
+    ? null
+    : pickedImageUri
+      ? "__NEW_LOCAL_IMAGE__"
+      : currentPhotoUrl;
+
   const isDirty =
     code.trim().toUpperCase() !== animal.code ||
     (name.trim() || "") !== (animal.name ?? "") ||
@@ -134,8 +177,8 @@ export function EditAnimalScreen({ navigation, route }: any) {
     normalizedBirthDate !== initialBirthDate ||
     subdivisionId !== animal.subdivisionId ||
     status !== animal.status ||
-    (photoUrl.trim() || "") !== (animal.photoUrl ?? "") ||
-    (notes.trim() || "") !== (animal.notes ?? "");
+    (notes.trim() || "") !== (animal.notes ?? "") ||
+    finalPhotoState !== originalPhotoUrl;
 
   const canSubmit =
     isDirty &&
@@ -146,7 +189,8 @@ export function EditAnimalScreen({ navigation, route }: any) {
     birthDate !== null &&
     subdivisionId !== null &&
     hasSubdivisions &&
-    !isLoading;
+    !isLoading &&
+    !isUploadingImage;
 
   const canArchive =
     me?.role === "OWNER" && animal.status !== "ARCHIVED" && !isArchiving;
@@ -157,6 +201,22 @@ export function EditAnimalScreen({ navigation, route }: any) {
     }
 
     try {
+      let finalPhotoUrl: string | undefined;
+      const previousPhotoUrl = animal.photoUrl ?? null;
+
+      if (removePhoto) {
+        finalPhotoUrl = "";
+      } else if (pickedImageUri) {
+        setIsUploadingImage(true);
+        finalPhotoUrl = await uploadAnimalImage({
+          uri: pickedImageUri,
+          animalCode: code.trim().toUpperCase(),
+        });
+        setIsUploadingImage(false);
+      } else {
+        finalPhotoUrl = currentPhotoUrl ?? undefined;
+      }
+
       await updateAnimal({
         id: animal.id,
         code: code.trim().toUpperCase(),
@@ -167,9 +227,22 @@ export function EditAnimalScreen({ navigation, route }: any) {
         birthDate: formatDateToIso(birthDate),
         subdivisionId,
         status,
-        photoUrl: photoUrl.trim() || undefined,
+        photoUrl: finalPhotoUrl,
         notes: notes.trim() || undefined,
       }).unwrap();
+
+      const shouldDeletePreviousPhoto =
+        !!previousPhotoUrl &&
+        (removePhoto ||
+          (pickedImageUri !== null && finalPhotoUrl !== previousPhotoUrl));
+
+      if (shouldDeletePreviousPhoto && previousPhotoUrl) {
+        try {
+          await deleteAnimalImageByUrl(previousPhotoUrl);
+        } catch {
+          // Ignore storage cleanup failures, DB state is already consistent.
+        }
+      }
 
       Alert.alert("Succes", "Animalul a fost actualizat.", [
         {
@@ -178,6 +251,7 @@ export function EditAnimalScreen({ navigation, route }: any) {
         },
       ]);
     } catch (error: any) {
+      setIsUploadingImage(false);
       const message = extractErrorMessage(
         error,
         "Actualizarea animalului a eșuat.",
@@ -313,14 +387,64 @@ export function EditAnimalScreen({ navigation, route }: any) {
           placeholder="Selectează starea"
         />
 
-        <AppInput
-          label="Poză URL"
-          value={photoUrl}
-          onChangeText={setPhotoUrl}
-          placeholder="https://..."
-          autoCapitalize="none"
-          keyboardType="url"
-        />
+        <View style={styles.photoGroup}>
+          <Text style={styles.photoLabel}>Poză animal</Text>
+          <Text style={styles.photoHint}>
+            Alege o poză din galerie. O poți schimba sau șterge înainte de
+            salvare.
+          </Text>
+
+          {previewImageUri ? (
+            <View style={styles.photoCard}>
+              <Image source={{ uri: previewImageUri }} style={styles.photo} />
+            </View>
+          ) : (
+            <View style={[styles.photoCard, styles.photoPlaceholder]}>
+              <MaterialCommunityIcons
+                name="image-outline"
+                size={28}
+                color={colors.inkPale}
+              />
+              <Text style={styles.photoPlaceholderText}>Fără imagine</Text>
+            </View>
+          )}
+
+          <View style={styles.photoActions}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.photoActionButton,
+                pressed && styles.photoActionButtonPressed,
+              ]}
+              onPress={pickImage}
+            >
+              <MaterialCommunityIcons
+                name="image-plus-outline"
+                size={18}
+                color={colors.sageDark}
+              />
+              <Text style={styles.photoActionText}>
+                {previewImageUri ? "Schimbă imaginea" : "Alege imagine"}
+              </Text>
+            </Pressable>
+
+            {previewImageUri ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.photoRemoveButton,
+                  pressed && styles.photoRemoveButtonPressed,
+                ]}
+                onPress={handleRemoveImage}
+              >
+                <MaterialCommunityIcons
+                  name="trash-can-outline"
+                  size={18}
+                  color={colors.danger}
+                />
+                <Text style={styles.photoRemoveText}>Șterge imaginea</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
 
         <View style={styles.notesGroup}>
           <Text style={styles.notesLabel}>Descriere</Text>
@@ -336,7 +460,13 @@ export function EditAnimalScreen({ navigation, route }: any) {
         </View>
 
         <AppButton
-          title={isLoading ? "Se salvează..." : "Salvează modificările"}
+          title={
+            isUploadingImage
+              ? "Se încarcă imaginea..."
+              : isLoading
+                ? "Se salvează..."
+                : "Salvează modificările"
+          }
           onPress={onSubmit}
           disabled={!canSubmit}
         />
@@ -411,6 +541,86 @@ const styles = StyleSheet.create({
     color: colors.inkSoft,
   },
 
+  photoGroup: {
+    gap: 8,
+  },
+  photoLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.inkSoft,
+  },
+  photoHint: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
+  },
+  photoCard: {
+    height: 180,
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  photo: {
+    width: "100%",
+    height: "100%",
+  },
+  photoPlaceholder: {
+    gap: 8,
+  },
+  photoPlaceholderText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: colors.inkPale,
+  },
+  photoActions: {
+    flexDirection: "row",
+    gap: 10,
+    flexWrap: "wrap",
+  },
+  photoActionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  photoActionButtonPressed: {
+    backgroundColor: colors.border,
+  },
+  photoActionText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.sageDark,
+  },
+  photoRemoveButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: "#FFF4F3",
+    borderWidth: 1,
+    borderColor: "#E7B4B1",
+  },
+  photoRemoveButtonPressed: {
+    opacity: 0.86,
+  },
+  photoRemoveText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.danger,
+  },
+
   notesGroup: {
     gap: 6,
   },
@@ -431,6 +641,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.ink,
   },
+
   archiveBtn: {
     marginTop: -4,
     height: 50,

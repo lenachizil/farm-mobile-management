@@ -4,7 +4,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
-import { InfoRow } from "../../components/ui/InfoRow";
 import {
   useGetAnimalByIdQuery,
   useGetAnimalLogsQuery,
@@ -21,6 +20,17 @@ import {
   formatAnimalLogDate,
 } from "../../features/animals/animalLogDisplay";
 import type { AnimalLogType } from "../../features/animals/animalTypes";
+
+function InfoTile({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.infoTile}>
+      <Text style={styles.infoTileLabel}>{label}</Text>
+      <Text style={styles.infoTileValue} numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  );
+}
 
 function LogRow({
   item,
@@ -131,6 +141,17 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
     <Screen edges={["left", "right"]}>
       <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
+          <Pressable
+            style={({ pressed }) => [styles.qrButton, pressed && styles.qrButtonPressed]}
+            onPress={() => navigation.navigate("AnimalQrScreen", { animalId: animal.id })}
+          >
+            <MaterialCommunityIcons
+              name="qrcode"
+              size={24}
+              color={colors.sageDark}
+            />
+          </Pressable>
+
           <View style={styles.heroIconShell}>
             <View style={styles.heroIconCard}>
               <MaterialCommunityIcons
@@ -170,11 +191,10 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
 
           <View style={styles.grid}>
             {infoTiles.map((tile) => (
-              <InfoRow
+              <InfoTile
                 key={tile.label}
                 label={tile.label}
                 value={tile.value}
-                variant="tile"
               />
             ))}
           </View>
@@ -319,6 +339,23 @@ const styles = StyleSheet.create({
     backgroundColor: "#DDEBDD",
     alignItems: "center",
     justifyContent: "center",
+    position: "relative",
+  },
+  qrButton: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.warmWhite,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  qrButtonPressed: {
+    backgroundColor: colors.border,
   },
   heroIconShell: {
     width: 136,
@@ -401,6 +438,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
+  },
+  infoTile: {
+    width: "48%",
+    minHeight: 74,
+    borderRadius: 14,
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    justifyContent: "center",
+  },
+  infoTileLabel: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 11,
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    color: colors.inkPale,
+  },
+  infoTileValue: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 14,
+    color: colors.ink,
+    marginTop: 6,
   },
 
   notesCard: {

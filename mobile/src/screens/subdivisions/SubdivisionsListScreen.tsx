@@ -204,7 +204,7 @@ export function SubdivisionsListScreen({ navigation }: any) {
 
         {filtered.length === 0 && (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>Nici o subdiviziune găsită.</Text>
+            <Text style={styles.emptyText}>Nicio subdiviziune găsită.</Text>
           </View>
         )}
       </ScrollView>

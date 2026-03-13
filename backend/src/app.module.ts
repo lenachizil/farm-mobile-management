@@ -8,6 +8,9 @@ import { AuthModule } from './auth/auth.module';
 import { FarmsModule } from './farms/farms.module';
 import { SubdivisionsModule } from './subdivisions/subdivisions.module';
 import { AnimalsModule } from './animals/animals.module';
+import { ResourcesModule } from './resources/resources.module';
+import { CropsModule } from './crops/crops.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -18,6 +21,9 @@ import { AnimalsModule } from './animals/animals.module';
     FarmsModule,
     SubdivisionsModule,
     AnimalsModule,
+    ResourcesModule,
+    CropsModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -52,6 +52,42 @@ enum AnimalLogType {
   NOTE
 }
 
+enum ResourceCategory {
+  FERTILIZER
+  VITAMIN
+  FEED
+  SEED
+  PESTICIDE
+  FUEL
+  MEDICINE
+  OTHER
+}
+
+enum ResourceMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum CropStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum NotificationType {
+  LOW_STOCK
+  TASK_ASSIGNED
+  TASK_UPDATED
+  GENERAL
+}
+
+enum NotificationTargetType {
+  RESOURCE
+  TASK
+  CROP
+  GENERAL
+}
+
 model User {
   id                 String   @id @default(uuid())
   email              String   @unique
@@ -74,7 +110,10 @@ model User {
   subdivisionId String?
   subdivision   Subdivision? @relation("SubdivisionEmployees", fields: [subdivisionId], references: [id])
 
-  animalLogs AnimalLog[] @relation("AnimalLogCreatedBy")
+  animalLogs        AnimalLog[]             @relation("AnimalLogCreatedBy")
+  resourceMovements ResourceStockMovement[] @relation("ResourceMovementPerformedBy")
+  harvestEntries    HarvestEntry[]          @relation("HarvestEntryCreatedBy")
+  notifications     Notification[]          @relation("UserNotifications")
 
   @@index([farmId])
   @@index([subdivisionId])
@@ -90,10 +129,15 @@ model Farm {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  owner        User          @relation("OwnerFarm", fields: [ownerId], references: [id])
-  employees    User[]        @relation("FarmEmployees")
-  subdivisions Subdivision[]
-  animals      Animal[]
+  owner         User           @relation("OwnerFarm", fields: [ownerId], references: [id])
+  employees     User[]         @relation("FarmEmployees")
+  subdivisions  Subdivision[]
+  animals       Animal[]
+  resources     Resource[]
+  crops         Crop[]
+  notifications Notification[]
+
+  @@index([ownerId])
 }
 
 model Subdivision {
@@ -105,9 +149,12 @@ model Subdivision {
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
-  farm      Farm     @relation(fields: [farmId], references: [id])
-  employees User[]   @relation("SubdivisionEmployees")
-  animals   Animal[]
+  farm              Farm                    @relation(fields: [farmId], references: [id])
+  employees         User[]                  @relation("SubdivisionEmployees")
+  animals           Animal[]
+  resources         Resource[]
+  resourceMovements ResourceStockMovement[]
+  crops             Crop[]
 
   @@unique([farmId, name])
   @@index([farmId])
@@ -161,4 +208,122 @@ model AnimalLog {
   @@index([type])
   @@index([eventDate])
   @@index([createdById])
+}
+
+model Resource {
+  id            String           @id @default(uuid())
+  farmId        String
+  subdivisionId String?
+  name          String
+  category      ResourceCategory
+  unit          String
+  currentStock  Float            @default(0)
+  minimumStock  Float            @default(0)
+  notes         String?
+  isActive      Boolean          @default(true)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  farm          Farm                    @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  subdivision   Subdivision?            @relation(fields: [subdivisionId], references: [id], onDelete: SetNull)
+  movements     ResourceStockMovement[]
+  notifications Notification[]
+
+  @@unique([farmId, name])
+  @@index([farmId])
+  @@index([subdivisionId])
+  @@index([category])
+  @@index([isActive])
+}
+
+model ResourceStockMovement {
+  id            String               @id @default(uuid())
+  resourceId    String
+  subdivisionId String?
+  type          ResourceMovementType
+  quantity      Float
+  reason        String?
+  notes         String?
+  performedById String
+  createdAt     DateTime             @default(now())
+
+  resource    Resource     @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  subdivision Subdivision? @relation(fields: [subdivisionId], references: [id], onDelete: SetNull)
+  performedBy User         @relation("ResourceMovementPerformedBy", fields: [performedById], references: [id])
+
+  @@index([resourceId])
+  @@index([subdivisionId])
+  @@index([performedById])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model Crop {
+  id            String     @id @default(uuid())
+  farmId        String
+  subdivisionId String
+  name          String
+  variety       String?
+  unit          String
+  status        CropStatus @default(ACTIVE)
+  notes         String?
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  subdivision    Subdivision    @relation(fields: [subdivisionId], references: [id], onDelete: Restrict)
+  harvestEntries HarvestEntry[]
+  notifications  Notification[]
+
+  @@unique([farmId, subdivisionId, name])
+  @@index([farmId])
+  @@index([subdivisionId])
+  @@index([status])
+  @@index([isActive])
+}
+
+model HarvestEntry {
+  id           String   @id @default(uuid())
+  cropId       String
+  quantity     Float
+  harvestDate  DateTime
+  qualityGrade String?
+  notes        String?
+  createdById  String
+  createdAt    DateTime @default(now())
+
+  crop      Crop @relation(fields: [cropId], references: [id], onDelete: Cascade)
+  createdBy User @relation("HarvestEntryCreatedBy", fields: [createdById], references: [id])
+
+  @@index([cropId])
+  @@index([createdById])
+  @@index([harvestDate])
+}
+
+model Notification {
+  id         String                 @id @default(uuid())
+  userId     String
+  farmId     String
+  type       NotificationType
+  title      String
+  message    String
+  isRead     Boolean                @default(false)
+  readAt     DateTime?
+  targetType NotificationTargetType @default(GENERAL)
+  resourceId String?
+  cropId     String?
+  createdAt  DateTime               @default(now())
+
+  user     User      @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  farm     Farm      @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  resource Resource? @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  crop     Crop?     @relation(fields: [cropId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([farmId])
+  @@index([type])
+  @@index([resourceId])
+  @@index([cropId])
+  @@index([createdAt])
 }

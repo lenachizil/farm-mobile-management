@@ -75,6 +75,32 @@ export class AnimalsService {
       orderBy: [{ createdAt: 'desc' }],
     });
   }
+  async findOneByQrForUser(userId: string, qrCodeValue: string) {
+    const user = await this.getUserContext(userId);
+
+    if (!qrCodeValue?.trim()) {
+      throw new BadRequestException('QR code value is required');
+    }
+
+    const animal = await this.prisma.animal.findFirst({
+      where: {
+        farmId: user.farmId,
+        qrCodeValue: qrCodeValue.trim(),
+        status: {
+          not: AnimalStatus.ARCHIVED,
+        },
+      },
+      include: {
+        subdivision: true,
+      },
+    });
+
+    if (!animal) {
+      throw new NotFoundException('Animal not found for this QR code');
+    }
+
+    return animal;
+  }
 
   async findOneForUser(userId: string, animalId: string) {
     const user = await this.getUserContext(userId);
@@ -143,11 +169,7 @@ export class AnimalsService {
     });
   }
 
-  async createLog(
-    userId: string,
-    animalId: string,
-    dto: CreateAnimalLogDto,
-  ) {
+  async createLog(userId: string, animalId: string, dto: CreateAnimalLogDto) {
     const user = await this.getUserContext(userId);
     const animal = await this.getAnimalForFarmOrThrow(animalId, user.farmId);
 
@@ -178,11 +200,7 @@ export class AnimalsService {
     });
   }
 
-  async findLogs(
-    userId: string,
-    animalId: string,
-    query: QueryAnimalLogsDto,
-  ) {
+  async findLogs(userId: string, animalId: string, query: QueryAnimalLogsDto) {
     const user = await this.getUserContext(userId);
     await this.getAnimalForFarmOrThrow(animalId, user.farmId);
 
@@ -368,7 +386,10 @@ export class AnimalsService {
   }
 
   private handleAnimalUniqueError(e: unknown): never {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === 'P2002'
+    ) {
       const target = e.meta?.target as string[] | undefined;
 
       if (target?.includes('code')) {

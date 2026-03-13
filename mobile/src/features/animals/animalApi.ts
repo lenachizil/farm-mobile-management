@@ -29,6 +29,15 @@ export const animalApi = baseApi.injectEndpoints({
       providesTags: ["Animal"],
     }),
 
+    getAnimalByQr: builder.query<AnimalResponse, string>({
+      query: (value) => ({
+        url: "/animals/by-qr",
+        method: "GET",
+        params: { value },
+      }),
+      providesTags: ["Animal"],
+    }),
+
     getAnimalById: builder.query<AnimalResponse, string>({
       query: (id) => ({
         url: `/animals/${id}`,
@@ -112,6 +121,8 @@ export const {
   useCreateAnimalMutation,
   useGetMyAnimalsQuery,
   useGetAnimalByIdQuery,
+  useGetAnimalByQrQuery,
+  useLazyGetAnimalByQrQuery,
   useUpdateAnimalMutation,
   useArchiveAnimalMutation,
   useCreateAnimalLogMutation,

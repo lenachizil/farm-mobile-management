@@ -140,10 +140,28 @@ export function AnimalsListScreen({ navigation }: any) {
   return (
     <Screen>
       <View style={styles.header}>
-        <Text style={styles.title}>Animale</Text>
-        <Text style={styles.subtitle}>
-          {activeAnimals.length} înregistrate · {farm?.name ?? "Ferma ta"}
-        </Text>
+        <View style={styles.headerRow}>
+          <View style={styles.headerTextWrap}>
+            <Text style={styles.title}>Animale</Text>
+            <Text style={styles.subtitle}>
+              {activeAnimals.length} înregistrate · {farm?.name ?? "Ferma ta"}
+            </Text>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.qrIconBtn,
+              pressed && styles.qrIconBtnPressed,
+            ]}
+            onPress={() => navigation.navigate("ScanAnimalQr")}
+          >
+            <MaterialCommunityIcons
+              name="qrcode-scan"
+              size={20}
+              color={colors.sageDark}
+            />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.searchWrap}>
@@ -252,6 +270,29 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.inkSoft,
     marginTop: 2,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  headerTextWrap: {
+    flex: 1,
+  },
+  qrIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
+  },
+  qrIconBtnPressed: {
+    opacity: 0.78,
   },
   searchWrap: {
     flexDirection: "row",

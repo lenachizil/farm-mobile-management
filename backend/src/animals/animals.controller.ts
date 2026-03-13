@@ -39,6 +39,11 @@ export class AnimalsController {
     return this.animalsService.findAllForUser(req.user.userId);
   }
 
+  @Get('by-qr')
+  findOneByQr(@Req() req: RequestWithUser, @Query('value') value: string) {
+    return this.animalsService.findOneByQrForUser(req.user.userId, value);
+  }
+
   @Get(':id')
   findOne(@Req() req: RequestWithUser, @Param('id') id: string) {
     return this.animalsService.findOneForUser(req.user.userId, id);

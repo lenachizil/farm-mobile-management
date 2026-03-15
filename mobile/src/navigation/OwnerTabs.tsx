@@ -9,15 +9,17 @@ import { FarmStack } from "./stacks/FarmStack";
 import type { FarmStackParamList } from "./stacks/FarmStack";
 import { AnimalsStack } from "./stacks/AnimalsStack";
 import { ResourcesStack } from "./stacks/ResourcesStack";
+import type { ResourcesStackParamList } from "./stacks/ResourcesStack";
 import { ProfileStack } from "./stacks/ProfileStack";
+import type { ProfileStackParamList } from "./stacks/ProfileStack";
 import { colors } from "../theme/colors";
 
 export type OwnerTabsParamList = {
   Acasă: undefined;
   Animale: undefined;
-  Resurse: undefined;
+  Resurse: NavigatorScreenParams<ResourcesStackParamList>;
   Fermă: NavigatorScreenParams<FarmStackParamList>;
-  Profil: undefined;
+  Profil: NavigatorScreenParams<ProfileStackParamList>;
 };
 
 const Tab = createBottomTabNavigator<OwnerTabsParamList>();
@@ -95,7 +97,16 @@ export function OwnerTabs() {
           },
         })}
       />
-      <Tab.Screen name="Profil" component={ProfileStack} />
+      <Tab.Screen
+        name="Profil"
+        component={ProfileStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate("Profil", { screen: "Profile" });
+          },
+        })}
+      />
     </Tab.Navigator>
   );
 }

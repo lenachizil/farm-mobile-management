@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Image,
@@ -33,10 +33,12 @@ import type {
 } from "../../features/animals/animalTypes";
 import { useGetMyFarmQuery } from "../../features/farms/farmApi";
 import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
+import { useGetMeQuery } from "../../features/auth/authApi";
 import { colors } from "../../theme/colors";
 
 export function CreateAnimalScreen({ navigation }: any) {
   const { data: farm } = useGetMyFarmQuery();
+  const { data: me } = useGetMeQuery();
   const [createAnimal, { isLoading }] = useCreateAnimalMutation();
 
   const [code, setCode] = useState("");
@@ -67,7 +69,19 @@ export function CreateAnimalScreen({ navigation }: any) {
     [subdivisions],
   );
 
-  const hasSubdivisions = subdivisionOptions.length > 0;
+  const isEmployee = me?.role === "EMPLOYEE";
+  const employeeSubdivisionId = me?.subdivisionId ?? null;
+
+  useEffect(() => {
+    if (!isEmployee) return;
+    if (!employeeSubdivisionId) return;
+
+    setSubdivisionId((prev) => prev ?? employeeSubdivisionId);
+  }, [isEmployee, employeeSubdivisionId]);
+
+  const hasSubdivisions = isEmployee
+    ? Boolean(employeeSubdivisionId)
+    : subdivisionOptions.length > 0;
 
   const canSubmit = canSubmitAnimalForm({
     code,
@@ -159,8 +173,9 @@ export function CreateAnimalScreen({ navigation }: any) {
         {!isSubdivisionsLoading && !hasSubdivisions ? (
           <View style={styles.warningBox}>
             <Text style={styles.warningText}>
-              Nu există subdiviziuni active. Activează sau creează o
-              subdiviziune înainte de a adăuga animale.
+              {isEmployee
+                ? "Contul tău nu are o subdiviziune activă asignată. Contactează proprietarul fermei."
+                : "Nu există subdiviziuni active. Activează sau creează o subdiviziune înainte de a adăuga animale."}
             </Text>
           </View>
         ) : null}
@@ -220,13 +235,21 @@ export function CreateAnimalScreen({ navigation }: any) {
           </View>
         </View>
 
-        <SelectField
-          label="Subdiviziune *"
-          value={subdivisionId}
-          options={subdivisionOptions}
-          onChange={setSubdivisionId}
-          placeholder="Selectează sectorul"
-        />
+        {isEmployee ? (
+          <AppInput
+            label="Subdiviziune *"
+            value={me?.subdivision?.name ?? "Nespecificată"}
+            editable={false}
+          />
+        ) : (
+          <SelectField
+            label="Subdiviziune *"
+            value={subdivisionId}
+            options={subdivisionOptions}
+            onChange={setSubdivisionId}
+            placeholder="Selectează sectorul"
+          />
+        )}
 
         <View style={styles.photoGroup}>
           <Text style={styles.photoLabel}>Poză animal</Text>
@@ -247,9 +270,7 @@ export function CreateAnimalScreen({ navigation }: any) {
                   onPress={handlePickImage}
                   disabled={isUploadingImage}
                 >
-                  <Text style={styles.secondaryPhotoBtnText}>
-                    Schimbă poza
-                  </Text>
+                  <Text style={styles.secondaryPhotoBtnText}>Schimbă poza</Text>
                 </Pressable>
 
                 <Pressable

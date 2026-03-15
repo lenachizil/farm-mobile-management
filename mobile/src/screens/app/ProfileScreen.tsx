@@ -172,10 +172,7 @@ export function ProfileScreen({ navigation }: any) {
           <InfoRow label="Telefon" value={me.phoneNumber} />
           <View style={styles.divider} />
 
-          <InfoRow
-            label="Data nașterii"
-            value={formatDate(me.birthDate)}
-          />
+          <InfoRow label="Data nașterii" value={formatDate(me.birthDate)} />
 
           {secondaryLabel && (
             <>
@@ -203,7 +200,7 @@ export function ProfileScreen({ navigation }: any) {
           <ActionRow
             icon="bell-outline"
             label="Notificări"
-            onPress={() => {}}
+            onPress={() => navigation.navigate("NotificationsList")}
           />
         </View>
 

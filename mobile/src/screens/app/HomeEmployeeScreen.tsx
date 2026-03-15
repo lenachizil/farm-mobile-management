@@ -4,8 +4,9 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
 import { useGetMeQuery } from "../../features/auth/authApi";
+import { useGetNotificationsQuery } from "../../features/notifications/notificationApi";
 
-function QuickRow({
+function QuickAccessCard({
   icon,
   title,
   subtitle,
@@ -19,26 +20,29 @@ function QuickRow({
   return (
     <Pressable
       style={({ pressed }) => [
-        styles.quickRow,
-        pressed && styles.quickRowPressed,
+        styles.quickCard,
+        pressed && styles.quickCardPressed,
       ]}
       onPress={onPress}
     >
-      <View style={styles.quickIcon}>
+      <View style={styles.quickCardIconWrap}>
         <MaterialCommunityIcons
           name={icon as any}
-          size={18}
+          size={20}
           color={colors.sage}
         />
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.quickTitle}>{title}</Text>
-        <Text style={styles.quickSub}>{subtitle}</Text>
+
+      <View style={styles.quickCardContent}>
+        <Text style={styles.quickCardTitle}>{title}</Text>
+        <Text style={styles.quickCardSubtitle}>{subtitle}</Text>
       </View>
+
       <MaterialCommunityIcons
         name="chevron-right"
         size={18}
         color={colors.inkPale}
+        style={styles.quickCardChevron}
       />
     </Pressable>
   );
@@ -46,6 +50,10 @@ function QuickRow({
 
 export function HomeEmployeeScreen({ navigation }: any) {
   const { data: me } = useGetMeQuery();
+  const { data: unreadNotifications = [] } = useGetNotificationsQuery({
+    unreadOnly: true,
+  });
+
   const firstName = me?.firstName ?? "";
   const lastName = me?.lastName ?? "";
   const subdivisionName = me?.subdivision?.name ?? "";
@@ -57,10 +65,34 @@ export function HomeEmployeeScreen({ navigation }: any) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.greeting}>Salut,</Text>
-          <Text style={styles.name}>
-            {firstName} {lastName}
-          </Text>
+          <View style={styles.headerTopRow}>
+            <View>
+              <Text style={styles.greeting}>Salut,</Text>
+              <Text style={styles.name}>
+                {firstName} {lastName}
+              </Text>
+            </View>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.notificationIconBtn,
+                pressed && styles.notificationIconBtnPressed,
+              ]}
+              onPress={() =>
+                navigation.navigate("Profil", { screen: "NotificationsList" })
+              }
+            >
+              <MaterialCommunityIcons
+                name="bell-outline"
+                size={20}
+                color={colors.sageDark}
+              />
+              {unreadNotifications.length > 0 ? (
+                <View style={styles.notificationDot} />
+              ) : null}
+            </Pressable>
+          </View>
+
           <View style={styles.badgeRow}>
             <View style={styles.badgeGreen}>
               <MaterialCommunityIcons
@@ -85,26 +117,28 @@ export function HomeEmployeeScreen({ navigation }: any) {
 
         <Text style={styles.sectionLabel}>ACCES RAPID</Text>
 
-        <View style={styles.card}>
-          <QuickRow
+        <View style={styles.quickList}>
+          <QuickAccessCard
             icon="cow"
             title="Animale"
             subtitle="Efectivul subdiviziunii"
             onPress={() => navigation.navigate("Animale")}
           />
-          <View style={styles.divider} />
-          <QuickRow
-            icon="package-variant-closed"
-            title="Resurse"
-            subtitle="Stocuri și materiale"
-            onPress={() => navigation.navigate("Resurse")}
+          <QuickAccessCard
+            icon="beaker-outline"
+            title="Resurse consumabile"
+            subtitle="Stocuri de lucru"
+            onPress={() =>
+              navigation.navigate("Resurse", { screen: "ResourcesList" })
+            }
           />
-          <View style={styles.divider} />
-          <QuickRow
-            icon="checkbox-marked-outline"
-            title="Sarcini"
-            subtitle="Activități planificate"
-            onPress={() => navigation.navigate("Sarcini")}
+          <QuickAccessCard
+            icon="sprout"
+            title="Culturi"
+            subtitle="În curând"
+            onPress={() =>
+              navigation.navigate("Resurse", { screen: "CropsPlaceholder" })
+            }
           />
         </View>
       </ScrollView>
@@ -126,6 +160,12 @@ const styles = StyleSheet.create({
     gap: 4,
     marginBottom: 4,
   },
+  headerTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 12,
+  },
   greeting: {
     fontFamily: "DMSans_400Regular",
     fontSize: 15,
@@ -136,7 +176,29 @@ const styles = StyleSheet.create({
     fontSize: 30,
     color: colors.ink,
     lineHeight: 36,
-    marginBottom: 4,
+    marginBottom: 2,
+  },
+  notificationIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notificationIconBtnPressed: {
+    backgroundColor: colors.border,
+  },
+  notificationDot: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: colors.danger,
   },
   badgeRow: {
     flexDirection: "row",
@@ -183,45 +245,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
 
-  card: {
-    marginHorizontal: 20,
+  quickList: {
+    gap: 10,
+    paddingHorizontal: 20,
+  },
+  quickCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     backgroundColor: colors.warmWhite,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    overflow: "hidden",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginLeft: 60,
-  },
-
-  quickRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 13,
   },
-  quickRowPressed: { backgroundColor: colors.border },
-  quickIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+  quickCardPressed: { backgroundColor: colors.border },
+  quickCardIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
     backgroundColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  quickTitle: {
+  quickCardTitle: {
     fontFamily: "DMSans_500Medium",
     fontSize: 15,
     color: colors.ink,
   },
-  quickSub: {
+  quickCardContent: {
+    flex: 1,
+  },
+  quickCardSubtitle: {
     fontFamily: "DMSans_400Regular",
     fontSize: 12,
     color: colors.inkSoft,
     marginTop: 1,
+  },
+  quickCardChevron: {
+    marginLeft: 8,
   },
 });

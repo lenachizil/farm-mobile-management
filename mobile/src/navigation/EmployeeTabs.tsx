@@ -1,21 +1,24 @@
 import React from "react";
 import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { NavigatorScreenParams } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { HomeEmployeeScreen } from "../screens/app/HomeEmployeeScreen";
 import { AnimalsStack } from "./stacks/AnimalsStack";
 import { ResourcesStack } from "./stacks/ResourcesStack";
+import type { ResourcesStackParamList } from "./stacks/ResourcesStack";
 import { TasksStack } from "./stacks/TasksStack";
 import { ProfileStack } from "./stacks/ProfileStack";
+import type { ProfileStackParamList } from "./stacks/ProfileStack";
 import { colors } from "../theme/colors";
 
 export type EmployeeTabsParamList = {
   Acasă: undefined;
   Animale: undefined;
-  Resurse: undefined;
+  Resurse: NavigatorScreenParams<ResourcesStackParamList>;
   Sarcini: undefined;
-  Profil: undefined;
+  Profil: NavigatorScreenParams<ProfileStackParamList>;
 };
 
 const Tab = createBottomTabNavigator<EmployeeTabsParamList>();
@@ -82,9 +85,27 @@ export function EmployeeTabs() {
     >
       <Tab.Screen name="Acasă" component={HomeEmployeeScreen} />
       <Tab.Screen name="Animale" component={AnimalsStack} />
-      <Tab.Screen name="Resurse" component={ResourcesStack} />
+      <Tab.Screen
+        name="Resurse"
+        component={ResourcesStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate("Resurse", { screen: "ResourcesHub" });
+          },
+        })}
+      />
       <Tab.Screen name="Sarcini" component={TasksStack} />
-      <Tab.Screen name="Profil" component={ProfileStack} />
+      <Tab.Screen
+        name="Profil"
+        component={ProfileStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate("Profil", { screen: "Profile" });
+          },
+        })}
+      />
     </Tab.Navigator>
   );
 }

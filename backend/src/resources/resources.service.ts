@@ -217,7 +217,9 @@ export class ResourcesService {
       return {
         movement,
         resource: updatedResource,
-        lowStockReached: newStock <= resource.minimumStock,
+        lowStockReached:
+          resource.currentStock > resource.minimumStock &&
+          newStock <= resource.minimumStock,
         resourceName: resource.name,
         minimumStock: resource.minimumStock,
         farmId: resource.farmId,

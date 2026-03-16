@@ -21,6 +21,15 @@ export function CreateSubdivisionScreen({ navigation }: any) {
 
   const canSubmit = name.trim().length > 0 && type !== null && !isLoading;
 
+  const exitScreen = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+
+    navigation.getParent()?.navigate("OwnerApp");
+  };
+
   const onSubmit = async () => {
     if (!canSubmit || !type) return;
 
@@ -32,13 +41,7 @@ export function CreateSubdivisionScreen({ navigation }: any) {
       Alert.alert("Succes", "Subdiviziunea a fost creată.", [
         {
           text: "OK",
-          onPress: () => {
-            if (navigation.canGoBack()) {
-              navigation.goBack();
-            } else {
-              navigation.replace("HomeOwner");
-            }
-          },
+          onPress: exitScreen,
         },
       ]);
     } catch (error: any) {
@@ -82,15 +85,7 @@ export function CreateSubdivisionScreen({ navigation }: any) {
         />
 
         <View style={styles.bottomLine}>
-          <Pressable
-            onPress={() => {
-              if (navigation.canGoBack()) {
-                navigation.goBack();
-              } else {
-                navigation.replace("HomeOwner");
-              }
-            }}
-          >
+          <Pressable onPress={exitScreen}>
             <Text style={styles.bottomLink}>Înapoi</Text>
           </Pressable>
         </View>

@@ -71,7 +71,20 @@ enum ResourceMovementType {
 
 enum CropStatus {
   ACTIVE
+  HARVESTED
+  FAILED
   ARCHIVED
+}
+
+enum CropLogType {
+  PLANTING
+  IRRIGATION
+  FERTILIZATION
+  SPRAYING
+  INSPECTION
+  HARVEST_NOTE
+  NOTE
+  OTHER
 }
 
 enum NotificationType {
@@ -113,6 +126,7 @@ model User {
   animalLogs        AnimalLog[]             @relation("AnimalLogCreatedBy")
   resourceMovements ResourceStockMovement[] @relation("ResourceMovementPerformedBy")
   harvestEntries    HarvestEntry[]          @relation("HarvestEntryCreatedBy")
+  cropLogs          CropLog[]               @relation("CropLogCreatedBy")
   notifications     Notification[]          @relation("UserNotifications")
 
   @@index([farmId])
@@ -259,26 +273,35 @@ model ResourceStockMovement {
 }
 
 model Crop {
-  id            String     @id @default(uuid())
-  farmId        String
-  subdivisionId String
-  name          String
-  variety       String?
-  unit          String
-  status        CropStatus @default(ACTIVE)
-  notes         String?
-  isActive      Boolean    @default(true)
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id                   String     @id @default(uuid())
+  farmId               String
+  subdivisionId        String
+  name                 String
+  variety              String?
+  seasonYear           Int
+  plantedAt            DateTime
+  expectedHarvestStart DateTime?
+  expectedHarvestEnd   DateTime?
+  actualHarvestEnd     DateTime?
+  area                 Float
+  areaUnit             String
+  unit                 String
+  status               CropStatus @default(ACTIVE)
+  notes                String?
+  isActive             Boolean    @default(true)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
   farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
   subdivision    Subdivision    @relation(fields: [subdivisionId], references: [id], onDelete: Restrict)
   harvestEntries HarvestEntry[]
+  logs           CropLog[]
   notifications  Notification[]
 
-  @@unique([farmId, subdivisionId, name])
+  @@unique([farmId, subdivisionId, name, seasonYear])
   @@index([farmId])
   @@index([subdivisionId])
+  @@index([seasonYear])
   @@index([status])
   @@index([isActive])
 }
@@ -292,6 +315,7 @@ model HarvestEntry {
   notes        String?
   createdById  String
   createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   crop      Crop @relation(fields: [cropId], references: [id], onDelete: Cascade)
   createdBy User @relation("HarvestEntryCreatedBy", fields: [createdById], references: [id])
@@ -299,6 +323,28 @@ model HarvestEntry {
   @@index([cropId])
   @@index([createdById])
   @@index([harvestDate])
+}
+
+model CropLog {
+  id           String      @id @default(uuid())
+  cropId       String
+  type         CropLogType
+  title        String
+  description  String?
+  eventDate    DateTime
+  numericValue Float?
+  unit         String?
+  createdById  String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  crop      Crop @relation(fields: [cropId], references: [id], onDelete: Cascade)
+  createdBy User @relation("CropLogCreatedBy", fields: [createdById], references: [id])
+
+  @@index([cropId])
+  @@index([type])
+  @@index([eventDate])
+  @@index([createdById])
 }
 
 model Notification {

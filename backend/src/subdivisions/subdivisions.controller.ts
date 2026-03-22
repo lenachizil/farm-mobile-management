@@ -45,14 +45,8 @@ export class SubdivisionsController {
   }
 
   @Get(':id')
-  getMySubdivisionById(
-    @Req() req: RequestWithUser,
-    @Param('id') id: string,
-  ) {
-    return this.subdivisionsService.getMySubdivisionById(
-      req.user.userId,
-      id,
-    );
+  getMySubdivisionById(@Req() req: RequestWithUser, @Param('id') id: string) {
+    return this.subdivisionsService.getMySubdivisionById(req.user.userId, id);
   }
 
   @Patch(':id')

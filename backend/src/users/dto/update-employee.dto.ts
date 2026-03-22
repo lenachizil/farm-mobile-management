@@ -1,5 +1,4 @@
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
-import { UUID } from 'crypto';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
 
 export class UpdateEmployeeDto {
   @IsOptional()
@@ -7,6 +6,6 @@ export class UpdateEmployeeDto {
   isActive?: boolean;
 
   @IsOptional()
-  @IsString()
+  @IsUUID()
   subdivisionId?: string;
 }

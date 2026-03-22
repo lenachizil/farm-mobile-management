@@ -1,8 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  NotificationTargetType,
-  NotificationType,
-} from '@prisma/client';
+import { NotificationTargetType, NotificationType } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 

@@ -1,4 +1,9 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpStatus,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 @Catch(Prisma.PrismaClientKnownRequestError)
@@ -14,7 +19,9 @@ export class PrismaClientExceptionFilter implements ExceptionFilter {
     if (exception.code === 'P2002') {
       status = HttpStatus.CONFLICT;
       const field = (exception.meta?.target as string[] | undefined)?.[0];
-      message = field ? `Unique constraint failed: ${field}` : 'Unique constraint failed';
+      message = field
+        ? `Unique constraint failed: ${field}`
+        : 'Unique constraint failed';
     }
 
     if (exception.code === 'P2025') {

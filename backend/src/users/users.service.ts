@@ -1,9 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role, User } from '@prisma/client';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { throwIfPrismaUniqueError } from '../common/prisma-unique.util';
-import { hashPassword } from '../common/password.util';
 
 type CreateUserData = {
   email: string;
@@ -18,7 +21,11 @@ type CreateUserData = {
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  private createWithRole(role: Role, data: CreateUserData, mustChangePassword: boolean): Promise<User> {
+  private createWithRole(
+    role: Role,
+    data: CreateUserData,
+    mustChangePassword: boolean,
+  ): Promise<User> {
     return this.prisma.user.create({
       data: { ...data, role, mustChangePassword, isActive: true },
     });
@@ -47,10 +54,6 @@ export class UsersService {
     });
   }
 
-  hashPassword(password: string): Promise<string> {
-    return hashPassword(password);
-  }
-
   async getMe(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -68,7 +71,9 @@ export class UsersService {
         subdivisionId: true,
         createdAt: true,
         updatedAt: true,
-        subdivision: { select: { id: true, name: true, type: true, isActive: true } },
+        subdivision: {
+          select: { id: true, name: true, type: true, isActive: true },
+        },
         farmOwned: { select: { id: true, name: true } },
       },
     });
@@ -78,7 +83,11 @@ export class UsersService {
   }
 
   async updateMe(userId: string, dto: UpdateMeDto) {
-    if (dto.firstName === undefined && dto.lastName === undefined && dto.phoneNumber === undefined) {
+    if (
+      dto.firstName === undefined &&
+      dto.lastName === undefined &&
+      dto.phoneNumber === undefined
+    ) {
       throw new BadRequestException('At least one field must be provided');
     }
 
@@ -88,7 +97,9 @@ export class UsersService {
         data: {
           ...(dto.firstName !== undefined && { firstName: dto.firstName }),
           ...(dto.lastName !== undefined && { lastName: dto.lastName }),
-          ...(dto.phoneNumber !== undefined && { phoneNumber: dto.phoneNumber }),
+          ...(dto.phoneNumber !== undefined && {
+            phoneNumber: dto.phoneNumber,
+          }),
         },
         select: {
           id: true,

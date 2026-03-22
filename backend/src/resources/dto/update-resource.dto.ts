@@ -27,7 +27,9 @@ export class UpdateResourceDto {
   @Min(0)
   minimumStock?: number;
 
-  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @ValidateIf(
+    (_, value) => value !== null && value !== undefined && value !== '',
+  )
   @IsUUID()
   subdivisionId?: string | null;
 

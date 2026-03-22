@@ -1,4 +1,10 @@
-import { IsEmail, IsString, MinLength, IsDateString, Matches } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  MinLength,
+  IsDateString,
+  Matches,
+} from 'class-validator';
 
 export class SignupDto {
   @IsEmail()

@@ -16,10 +16,10 @@ import { UsersModule } from '../users/users.module';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret:
-          configService.get<string>('JWT_SECRET') ??
-          'default-secret-change-me',
+          configService.get<string>('JWT_SECRET') ?? 'default-secret-change-me',
         signOptions: {
-          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') ?? '1d') as StringValue,
+          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') ??
+            '1d') as StringValue,
         },
       }),
     }),

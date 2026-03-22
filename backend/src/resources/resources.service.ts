@@ -3,11 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Prisma,
-  ResourceMovementType,
-  Role,
-} from '@prisma/client';
+import { Prisma, ResourceMovementType, Role } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -123,7 +119,9 @@ export class ResourcesService {
           ...(dto.subdivisionId !== undefined
             ? { subdivisionId: dto.subdivisionId || null }
             : {}),
-          ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
+          ...(dto.notes !== undefined
+            ? { notes: dto.notes?.trim() || null }
+            : {}),
         },
         include: {
           subdivision: true,
@@ -352,7 +350,9 @@ export class ResourcesService {
     }
 
     const farmId =
-      user.role === Role.OWNER ? user.farmOwned?.id ?? null : user.farmId ?? null;
+      user.role === Role.OWNER
+        ? (user.farmOwned?.id ?? null)
+        : (user.farmId ?? null);
 
     if (!farmId) {
       throw new NotFoundException(
@@ -385,7 +385,10 @@ export class ResourcesService {
     }
   }
 
-  private async ensureResourceBelongsToFarm(resourceId: string, farmId: string) {
+  private async ensureResourceBelongsToFarm(
+    resourceId: string,
+    farmId: string,
+  ) {
     const resource = await this.prisma.resource.findFirst({
       where: {
         id: resourceId,

@@ -2,6 +2,7 @@ import {
   IsEmail,
   IsDateString,
   IsString,
+  IsUUID,
   MinLength,
   Matches,
 } from 'class-validator';
@@ -27,6 +28,6 @@ export class CreateEmployeeDto {
   @IsDateString()
   birthDate: string;
 
-  @IsString()
+  @IsUUID()
   subdivisionId: string;
 }

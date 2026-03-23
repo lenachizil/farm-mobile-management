@@ -86,7 +86,16 @@ export function OwnerTabs() {
     >
       <Tab.Screen name="Acasă" component={HomeOwnerScreen} />
       <Tab.Screen name="Animale" component={AnimalsStack} />
-      <Tab.Screen name="Resurse" component={ResourcesStack} />
+      <Tab.Screen
+        name="Resurse"
+        component={ResourcesStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate("Resurse", { screen: "ResourcesHub" });
+          },
+        })}
+      />
       <Tab.Screen
         name="Fermă"
         component={FarmStack}

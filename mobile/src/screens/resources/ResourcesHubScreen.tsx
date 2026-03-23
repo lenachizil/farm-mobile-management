@@ -75,8 +75,7 @@ export function ResourcesHubScreen({ navigation }: any) {
           icon="sprout"
           title="Culturi"
           subtitle="Loturi, recoltări și randament"
-          onPress={() => navigation.navigate("CropsPlaceholder")}
-          disabled
+          onPress={() => navigation.navigate("CropsList")}
         />
       </View>
     </Screen>

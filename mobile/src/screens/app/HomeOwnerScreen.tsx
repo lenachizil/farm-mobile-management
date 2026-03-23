@@ -202,10 +202,8 @@ export function HomeOwnerScreen({ navigation }: any) {
           <QuickAccessCard
             icon="sprout"
             title="Culturi"
-            subtitle="În curând"
-            onPress={() =>
-              navigation.navigate("Resurse", { screen: "CropsPlaceholder" })
-            }
+            subtitle="Loturi și recoltări"
+            onPress={() => navigation.navigate("Resurse", { screen: "CropsList" })}
           />
         </View>
       </ScrollView>

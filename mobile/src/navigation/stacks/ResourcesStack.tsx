@@ -6,7 +6,14 @@ import { ResourceDetailsScreen } from "../../screens/resources/ResourceDetailsSc
 import { CreateResourceScreen } from "../../screens/resources/CreateResourceScreen";
 import { EditResourceScreen } from "../../screens/resources/EditResourceScreen";
 import { CreateResourceMovementScreen } from "../../screens/resources/CreateResourceMovementScreen";
-import { CropsPlaceholderScreen } from "../../screens/resources/CropsPlaceholderScreen";
+import { CropsListScreen } from "../../screens/crops/CropsListScreen";
+import { CreateCropScreen } from "../../screens/crops/CreateCropScreen";
+import { CropDetailScreen } from "../../screens/crops/CropDetailScreen";
+import { EditCropScreen } from "../../screens/crops/EditCropScreen";
+import { CreateCropLogScreen } from "../../screens/crops/CreateCropLogScreen";
+import { EditCropLogScreen } from "../../screens/crops/EditCropLogScreen";
+import { CreateHarvestEntryScreen } from "../../screens/crops/CreateHarvestEntryScreen";
+import { EditHarvestEntryScreen } from "../../screens/crops/EditHarvestEntryScreen";
 
 export type ResourcesStackParamList = {
   ResourcesHub: undefined;
@@ -15,7 +22,14 @@ export type ResourcesStackParamList = {
   CreateResource: undefined;
   EditResource: { resourceId: string };
   CreateResourceMovement: { resourceId: string };
-  CropsPlaceholder: undefined;
+  CropsList: undefined;
+  CropDetails: { cropId: string };
+  CreateCrop: undefined;
+  EditCrop: { cropId: string };
+  CreateCropLog: { cropId: string };
+  EditCropLog: { cropId: string; logId: string };
+  CreateHarvestEntry: { cropId: string };
+  EditHarvestEntry: { cropId: string; entryId: string };
 };
 
 const Stack = createNativeStackNavigator<ResourcesStackParamList>();
@@ -32,7 +46,20 @@ export function ResourcesStack() {
         name="CreateResourceMovement"
         component={CreateResourceMovementScreen}
       />
-      <Stack.Screen name="CropsPlaceholder" component={CropsPlaceholderScreen} />
+      <Stack.Screen name="CropsList" component={CropsListScreen} />
+      <Stack.Screen name="CropDetails" component={CropDetailScreen} />
+      <Stack.Screen name="CreateCrop" component={CreateCropScreen} />
+      <Stack.Screen name="EditCrop" component={EditCropScreen} />
+      <Stack.Screen name="CreateCropLog" component={CreateCropLogScreen} />
+      <Stack.Screen name="EditCropLog" component={EditCropLogScreen} />
+      <Stack.Screen
+        name="CreateHarvestEntry"
+        component={CreateHarvestEntryScreen}
+      />
+      <Stack.Screen
+        name="EditHarvestEntry"
+        component={EditHarvestEntryScreen}
+      />
     </Stack.Navigator>
   );
 }

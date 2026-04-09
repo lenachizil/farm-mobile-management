@@ -186,6 +186,12 @@ export function HomeOwnerScreen({ navigation }: any) {
 
         <View style={styles.quickList}>
           <QuickAccessCard
+            icon="clipboard-check-outline"
+            title="Sarcini"
+            subtitle="Urmărește și creează taskuri"
+            onPress={() => navigation.navigate("Fermă", { screen: "TasksList" })}
+          />
+          <QuickAccessCard
             icon="cow"
             title="Animale"
             subtitle="Gestionare animale"

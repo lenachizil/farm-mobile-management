@@ -154,6 +154,28 @@ export function EmployeeDetailScreen({ navigation, route }: any) {
           <Text style={styles.editBtnText}>Editează angajatul</Text>
         </Pressable>
 
+        {employee.isActive ? (
+          <Pressable
+            style={({ pressed }) => [
+              styles.addTaskBtn,
+              pressed && styles.addTaskBtnPressed,
+            ]}
+            onPress={() =>
+              navigation.navigate("TaskForm", {
+                mode: "create",
+                assignedToId: employee.id,
+              })
+            }
+          >
+            <MaterialCommunityIcons
+              name="clipboard-plus-outline"
+              size={18}
+              color={colors.sageDark}
+            />
+            <Text style={styles.addTaskBtnText}>Adaugă sarcină pentru angajat</Text>
+          </Pressable>
+        ) : null}
+
         <View style={styles.bottomLine}>
           <Pressable onPress={() => navigation.goBack()}>
             <Text style={styles.bottomLink}>Înapoi</Text>
@@ -292,6 +314,26 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   editBtnText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 15,
+    color: colors.sageDark,
+  },
+
+  addTaskBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: colors.warmWhite,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 15,
+  },
+  addTaskBtnPressed: {
+    backgroundColor: colors.border,
+  },
+  addTaskBtnText: {
     fontFamily: "DMSans_500Medium",
     fontSize: 15,
     color: colors.sageDark,

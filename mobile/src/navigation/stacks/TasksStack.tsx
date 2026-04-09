@@ -1,25 +1,14 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-// Placeholder — ecranele pentru sarcini vor fi adăugate ulterior
-import { View, Text, StyleSheet } from "react-native";
-import { colors } from "../../theme/colors";
-
-function TasksPlaceholderScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Sarcini — în curând</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.bg },
-  text: { fontFamily: "DMSans_500Medium", fontSize: 16, color: colors.inkSoft },
-});
+import { TasksListScreen } from "../../screens/tasks/TasksListScreen";
+import { TaskDetailsScreen } from "../../screens/tasks/TaskDetailsScreen";
+import { TaskFormScreen } from "../../screens/tasks/TaskFormScreen";
 
 export type TasksStackParamList = {
   TasksList: undefined;
+  TaskDetails: { taskId: string };
+  TaskForm: { mode: "create" | "edit"; taskId?: string; assignedToId?: string };
 };
 
 const Stack = createNativeStackNavigator<TasksStackParamList>();
@@ -27,7 +16,9 @@ const Stack = createNativeStackNavigator<TasksStackParamList>();
 export function TasksStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="TasksList" component={TasksPlaceholderScreen} />
+      <Stack.Screen name="TasksList" component={TasksListScreen} />
+      <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} />
+      <Stack.Screen name="TaskForm" component={TaskFormScreen} />
     </Stack.Navigator>
   );
 }

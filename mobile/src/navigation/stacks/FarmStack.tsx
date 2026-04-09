@@ -11,6 +11,9 @@ import { EmployeesListScreen } from "../../screens/employees/EmployeesListScreen
 import { CreateEmployeeScreen } from "../../screens/employees/CreateEmployeeScreen";
 import { EditEmployeeScreen } from "../../screens/employees/EditEmployeeScreen";
 import { EmployeeDetailScreen } from "../../screens/employees/EmployeeDetailScreen";
+import { TasksListScreen } from "../../screens/tasks/TasksListScreen";
+import { TaskDetailsScreen } from "../../screens/tasks/TaskDetailsScreen";
+import { TaskFormScreen } from "../../screens/tasks/TaskFormScreen";
 
 export type FarmStackParamList = {
   FarmOverview: undefined;
@@ -25,6 +28,10 @@ export type FarmStackParamList = {
   EmployeeDetail: { employeeId: string };
   CreateEmployee: undefined;
   EditEmployee: { employeeId: string };
+
+  TasksList: undefined;
+  TaskDetails: { taskId: string };
+  TaskForm: { mode: "create" | "edit"; taskId?: string; assignedToId?: string };
 };
 
 const Stack = createNativeStackNavigator<FarmStackParamList>();
@@ -44,6 +51,10 @@ export function FarmStack() {
       <Stack.Screen name="EmployeeDetail" component={EmployeeDetailScreen} />
       <Stack.Screen name="CreateEmployee" component={CreateEmployeeScreen} />
       <Stack.Screen name="EditEmployee" component={EditEmployeeScreen} />
+
+      <Stack.Screen name="TasksList" component={TasksListScreen} />
+      <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} />
+      <Stack.Screen name="TaskForm" component={TaskFormScreen} />
     </Stack.Navigator>
   );
 }

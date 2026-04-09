@@ -1,4 +1,5 @@
 import type { ResourceResponse } from "../resources/resourceTypes";
+import type { TaskStatus } from "../tasks/taskTypes";
 
 export type NotificationType =
   | "LOW_STOCK"
@@ -20,6 +21,7 @@ export type NotificationResponse = {
   targetType: NotificationTargetType;
   resourceId: string | null;
   cropId: string | null;
+  taskId: string | null;
   createdAt: string;
   resource?: ResourceResponse | null;
   crop?: {
@@ -27,6 +29,13 @@ export type NotificationResponse = {
     name: string;
     variety: string | null;
     unit: string;
+  } | null;
+  task?: {
+    id: string;
+    title: string;
+    status: TaskStatus;
+    dueDate: string | null;
+    assignedToId: string;
   } | null;
 };
 

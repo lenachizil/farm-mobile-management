@@ -417,22 +417,22 @@ const styles = StyleSheet.create({
 	},
 	actionBtn: {
 		flex: 1,
-		borderRadius: 12,
+		borderRadius: 16,
 		borderWidth: 1,
 		borderColor: colors.border,
 		backgroundColor: colors.warmWhite,
-		paddingVertical: 11,
+		paddingVertical: 15,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "center",
-		gap: 6,
+		gap: 8,
 	},
 	actionBtnPressed: {
 		backgroundColor: colors.border,
 	},
 	actionBtnText: {
 		fontFamily: "DMSans_500Medium",
-		fontSize: 14,
+		fontSize: 15,
 		color: colors.sageDark,
 	},
 

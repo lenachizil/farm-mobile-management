@@ -63,7 +63,16 @@ export function ChangePasswordScreen({ navigation }: any) {
       setNewPassword("");
       setConfirmNewPassword("");
 
-      Alert.alert("Succes", "Parola a fost schimbată cu succes.");
+      Alert.alert("Succes", "Parola a fost schimbată cu succes.", [
+        {
+          text: "OK",
+          onPress: () => {
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+            }
+          },
+        },
+      ]);
     } catch (error: any) {
       let message = "Schimbarea parolei a eșuat. Încearcă din nou.";
 

@@ -5,6 +5,14 @@ import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
 import { useGetMeQuery } from "../../features/auth/authApi";
 import { useGetNotificationsQuery } from "../../features/notifications/notificationApi";
+import { useGetTasksQuery } from "../../features/tasks/taskApi";
+import {
+  formatTaskDate,
+  getTaskStatusBgColor,
+  getTaskStatusIconColor,
+  TASK_STATUS_ICONS,
+  TASK_STATUS_LABELS,
+} from "../../features/tasks/taskDisplay";
 
 function QuickAccessCard({
   icon,
@@ -53,10 +61,14 @@ export function HomeEmployeeScreen({ navigation }: any) {
   const { data: unreadNotifications = [] } = useGetNotificationsQuery({
     unreadOnly: true,
   });
+  const { data: tasks = [] } = useGetTasksQuery({ isActive: true });
 
   const firstName = me?.firstName ?? "";
   const lastName = me?.lastName ?? "";
   const subdivisionName = me?.subdivision?.name ?? "";
+  const previewTasks = tasks
+    .filter((item) => item.status === "NEW" || item.status === "IN_PROGRESS")
+    .slice(0, 3);
 
   return (
     <Screen>
@@ -119,6 +131,12 @@ export function HomeEmployeeScreen({ navigation }: any) {
 
         <View style={styles.quickList}>
           <QuickAccessCard
+            icon="clipboard-check-outline"
+            title="Sarcini"
+            subtitle="Vezi toate sarcinile tale"
+            onPress={() => navigation.navigate("Sarcini", { screen: "TasksList" })}
+          />
+          <QuickAccessCard
             icon="cow"
             title="Animale"
             subtitle="Efectivul subdiviziunii"
@@ -138,6 +156,64 @@ export function HomeEmployeeScreen({ navigation }: any) {
             subtitle="Loturi și recoltări"
             onPress={() => navigation.navigate("Resurse", { screen: "CropsList" })}
           />
+        </View>
+
+        <Text style={styles.sectionLabel}>SARCINI CURENTE</Text>
+
+        <View style={styles.taskList}>
+          {previewTasks.length === 0 ? (
+            <View style={styles.emptyTasksCard}>
+              <Text style={styles.emptyTasksText}>Nu ai sarcini active acum.</Text>
+            </View>
+          ) : (
+            previewTasks.map((item) => (
+              <Pressable
+                key={item.id}
+                style={({ pressed }) => [styles.taskCard, pressed && styles.taskCardPressed]}
+                onPress={() =>
+                  navigation.navigate("Sarcini", {
+                    screen: "TaskDetails",
+                    params: { taskId: item.id },
+                  })
+                }
+              >
+                <View
+                  style={[
+                    styles.taskStatusIcon,
+                    { backgroundColor: getTaskStatusBgColor(item.status) },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name={TASK_STATUS_ICONS[item.status] as any}
+                    size={18}
+                    color={getTaskStatusIconColor(item.status)}
+                  />
+                </View>
+
+                <View style={styles.taskCardContent}>
+                  <View style={styles.taskTitleRow}>
+                    <Text style={styles.taskTitle} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <View style={styles.taskStatusBadge}>
+                      <Text style={styles.taskStatusBadgeText}>
+                        {TASK_STATUS_LABELS[item.status]}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.taskMeta}>
+                    {item.dueDate ? `Termen ${formatTaskDate(item.dueDate)}` : "Fără termen"}
+                  </Text>
+                </View>
+                <MaterialCommunityIcons
+                  name="chevron-right"
+                  size={18}
+                  color={colors.inkPale}
+                />
+              </Pressable>
+            ))
+          )}
         </View>
       </ScrollView>
     </Screen>
@@ -283,5 +359,80 @@ const styles = StyleSheet.create({
   },
   quickCardChevron: {
     marginLeft: 8,
+  },
+
+  taskList: {
+    gap: 8,
+    paddingHorizontal: 20,
+  },
+  taskCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    backgroundColor: colors.warmWhite,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  taskCardPressed: {
+    backgroundColor: colors.border,
+  },
+  taskCardContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+  taskStatusIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  taskTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  taskTitle: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: "DMSans_500Medium",
+    fontSize: 14,
+    color: colors.ink,
+  },
+  taskStatusBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.cream,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  taskStatusBadgeText: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 10,
+    color: colors.sageDark,
+  },
+  taskMeta: {
+    marginTop: 3,
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    color: colors.inkSoft,
+  },
+  emptyTasksCard: {
+    backgroundColor: colors.warmWhite,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  emptyTasksText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: colors.inkSoft,
   },
 });

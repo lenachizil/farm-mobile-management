@@ -15,11 +15,13 @@ type Props = TextInputProps & {
 };
 
 export function AppInput({ label, leftIcon, style, ...rest }: Props) {
+  const isMultiline = Boolean(rest.multiline);
+
   return (
     <View style={{ gap: 6 }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
 
-      <View style={styles.inputWrapper}>
+      <View style={[styles.inputWrapper, isMultiline && styles.inputWrapperMultiline]}>
         {leftIcon ? (
           <MaterialCommunityIcons
             name={leftIcon}
@@ -31,7 +33,7 @@ export function AppInput({ label, leftIcon, style, ...rest }: Props) {
 
         <TextInput
           placeholderTextColor={colors.muted}
-          style={[styles.input, style]}
+          style={[styles.input, isMultiline && styles.inputMultiline, style]}
           {...rest}
         />
       </View>
@@ -56,6 +58,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 48,
   },
+  inputWrapperMultiline: {
+    height: "auto",
+    minHeight: 96,
+    alignItems: "flex-start",
+    paddingVertical: 10,
+  },
 
   icon: {
     marginRight: 8,
@@ -65,5 +73,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: "DMSans_400Regular",
     color: colors.ink,
+  },
+  inputMultiline: {
+    textAlignVertical: "top",
+    minHeight: 72,
+    paddingTop: 0,
   },
 });

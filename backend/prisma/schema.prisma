@@ -101,6 +101,13 @@ enum NotificationTargetType {
   GENERAL
 }
 
+enum TaskStatus {
+  NEW
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id                 String   @id @default(uuid())
   email              String   @unique
@@ -128,6 +135,8 @@ model User {
   harvestEntries    HarvestEntry[]          @relation("HarvestEntryCreatedBy")
   cropLogs          CropLog[]               @relation("CropLogCreatedBy")
   notifications     Notification[]          @relation("UserNotifications")
+  assignedTasks     Task[]                  @relation("TaskAssignedTo")
+  createdTasks      Task[]                  @relation("TaskCreatedBy")
 
   @@index([farmId])
   @@index([subdivisionId])
@@ -150,6 +159,7 @@ model Farm {
   resources     Resource[]
   crops         Crop[]
   notifications Notification[]
+  tasks         Task[]
 
   @@index([ownerId])
 }
@@ -359,17 +369,53 @@ model Notification {
   targetType NotificationTargetType @default(GENERAL)
   resourceId String?
   cropId     String?
+  taskId     String?
   createdAt  DateTime               @default(now())
 
   user     User      @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
   farm     Farm      @relation(fields: [farmId], references: [id], onDelete: Cascade)
   resource Resource? @relation(fields: [resourceId], references: [id], onDelete: Cascade)
   crop     Crop?     @relation(fields: [cropId], references: [id], onDelete: Cascade)
+  task     Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead])
   @@index([farmId])
   @@index([type])
   @@index([resourceId])
   @@index([cropId])
+  @@index([taskId])
+  @@index([createdAt])
+}
+
+model Task {
+  id            String     @id @default(uuid())
+  farmId        String
+  title         String
+  description   String?
+  dueDate       DateTime?
+  status        TaskStatus @default(NEW)
+
+  assignedToId String
+  createdById  String
+
+  completedAt  DateTime?
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  farm          Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  assignedTo    User           @relation("TaskAssignedTo", fields: [assignedToId], references: [id])
+  createdBy     User           @relation("TaskCreatedBy", fields: [createdById], references: [id])
+  notifications Notification[]
+
+  @@index([farmId])
+  @@index([assignedToId])
+  @@index([createdById])
+  @@index([status])
+  @@index([isActive])
+  @@index([dueDate])
   @@index([createdAt])
 }

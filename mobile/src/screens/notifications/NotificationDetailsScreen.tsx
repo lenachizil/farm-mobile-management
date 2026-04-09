@@ -15,6 +15,10 @@ import {
   NOTIFICATION_TYPE_ICONS,
   NOTIFICATION_TYPE_LABELS,
 } from "../../features/notifications/notificationDisplay";
+import {
+  formatTaskDate,
+  TASK_STATUS_LABELS,
+} from "../../features/tasks/taskDisplay";
 
 function formatDateTime(value: string) {
   const date = new Date(value);
@@ -62,12 +66,25 @@ export function NotificationDetailsScreen({ navigation, route }: any) {
   }
 
   const openRelatedTarget = () => {
-    if (notification.targetType === "RESOURCE" && notification.resourceId) {
-      const parentNavigation = navigation.getParent();
+    const parentNavigation = navigation.getParent();
 
+    if (notification.targetType === "RESOURCE" && notification.resourceId) {
       parentNavigation?.navigate("Resurse", {
         screen: "ResourceDetails",
         params: { resourceId: notification.resourceId },
+      });
+
+      if (!parentNavigation) {
+        navigation.goBack();
+      }
+
+      return;
+    }
+
+    if (notification.targetType === "TASK" && notification.taskId) {
+      parentNavigation?.navigate("Sarcini", {
+        screen: "TaskDetails",
+        params: { taskId: notification.taskId },
       });
 
       if (!parentNavigation) {
@@ -125,6 +142,17 @@ export function NotificationDetailsScreen({ navigation, route }: any) {
             value={notification.isRead ? "Citită" : "Necitită"}
           />
         </View>
+
+        {notification.targetType === "TASK" && notification.task ? (
+          <View style={styles.taskCard}>
+            <Text style={styles.taskCardLabel}>Sarcină asociată</Text>
+            <Text style={styles.taskCardTitle}>{notification.task.title}</Text>
+            <Text style={styles.taskCardMeta}>
+              {TASK_STATUS_LABELS[notification.task.status]}
+              {notification.task.dueDate ? ` · Termen ${formatTaskDate(notification.task.dueDate)}` : ""}
+            </Text>
+          </View>
+        ) : null}
 
         <Pressable
           style={({ pressed }) => [
@@ -229,6 +257,31 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 13,
     color: colors.ink,
+  },
+
+  taskCard: {
+    backgroundColor: colors.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
+  },
+  taskCardLabel: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 12,
+    color: colors.inkPale,
+    letterSpacing: 0.4,
+  },
+  taskCardTitle: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 16,
+    color: colors.ink,
+  },
+  taskCardMeta: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: colors.inkSoft,
   },
 
   linkBtn: {

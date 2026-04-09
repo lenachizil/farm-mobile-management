@@ -109,6 +109,17 @@ export function EditAnimalScreen({ navigation, route }: any) {
     [subdivisions],
   );
 
+  const isEmployee = me?.role === "EMPLOYEE";
+  const employeeSubdivisionId = me?.subdivisionId ?? null;
+
+  useEffect(() => {
+    if (!isEmployee || !employeeSubdivisionId) {
+      return;
+    }
+
+    setSubdivisionId(employeeSubdivisionId);
+  }, [isEmployee, employeeSubdivisionId]);
+
   const previewImageUri = removePhoto
     ? null
     : pickedImageUri || currentPhotoUrl || null;
@@ -157,7 +168,9 @@ export function EditAnimalScreen({ navigation, route }: any) {
     );
   }
 
-  const hasSubdivisions = subdivisionOptions.length > 0;
+  const hasSubdivisions = isEmployee
+    ? Boolean(employeeSubdivisionId)
+    : subdivisionOptions.length > 0;
   const normalizedBirthDate = birthDate ? formatDateToIso(birthDate) : null;
   const initialBirthDate = animal.birthDate.slice(0, 10);
 
@@ -175,7 +188,7 @@ export function EditAnimalScreen({ navigation, route }: any) {
     breed.trim() !== animal.breed ||
     sex !== animal.sex ||
     normalizedBirthDate !== initialBirthDate ||
-    subdivisionId !== animal.subdivisionId ||
+    (isEmployee ? false : subdivisionId !== animal.subdivisionId) ||
     status !== animal.status ||
     (notes.trim() || "") !== (animal.notes ?? "") ||
     finalPhotoState !== originalPhotoUrl;
@@ -187,7 +200,7 @@ export function EditAnimalScreen({ navigation, route }: any) {
     breed.trim().length > 0 &&
     sex !== null &&
     birthDate !== null &&
-    subdivisionId !== null &&
+    (isEmployee ? Boolean(employeeSubdivisionId) : subdivisionId !== null) &&
     hasSubdivisions &&
     !isLoading &&
     !isUploadingImage;
@@ -217,6 +230,16 @@ export function EditAnimalScreen({ navigation, route }: any) {
         finalPhotoUrl = currentPhotoUrl ?? undefined;
       }
 
+      const nextSubdivisionId = isEmployee ? employeeSubdivisionId : subdivisionId;
+
+      if (!nextSubdivisionId) {
+        Alert.alert(
+          "Eroare",
+          "Contul tău nu are o subdiviziune activă asignată.",
+        );
+        return;
+      }
+
       await updateAnimal({
         id: animal.id,
         code: code.trim().toUpperCase(),
@@ -225,7 +248,7 @@ export function EditAnimalScreen({ navigation, route }: any) {
         breed: breed.trim(),
         sex,
         birthDate: formatDateToIso(birthDate),
-        subdivisionId,
+        subdivisionId: nextSubdivisionId,
         status,
         photoUrl: finalPhotoUrl,
         notes: notes.trim() || undefined,
@@ -369,13 +392,21 @@ export function EditAnimalScreen({ navigation, route }: any) {
           </View>
         </View>
 
-        <SelectField
-          label="Subdiviziune *"
-          value={subdivisionId}
-          options={subdivisionOptions}
-          onChange={setSubdivisionId}
-          placeholder="Selectează sectorul"
-        />
+        {isEmployee ? (
+          <AppInput
+            label="Subdiviziune *"
+            value={me?.subdivision?.name ?? "Nespecificată"}
+            editable={false}
+          />
+        ) : (
+          <SelectField
+            label="Subdiviziune *"
+            value={subdivisionId}
+            options={subdivisionOptions}
+            onChange={setSubdivisionId}
+            placeholder="Selectează sectorul"
+          />
+        )}
 
         <SelectField
           label="Stare"

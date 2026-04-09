@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
 import { useGetMeQuery } from "../../features/auth/authApi";
@@ -57,6 +58,7 @@ function QuickAccessCard({
 }
 
 export function HomeEmployeeScreen({ navigation }: any) {
+  const insets = useSafeAreaInsets();
   const { data: me } = useGetMeQuery();
   const { data: unreadNotifications = [] } = useGetNotificationsQuery({
     unreadOnly: true,
@@ -71,12 +73,17 @@ export function HomeEmployeeScreen({ navigation }: any) {
     .slice(0, 3);
 
   return (
-    <Screen>
+    <Screen edges={["left", "right", "bottom"]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
+        <View
+          style={[
+            styles.header,
+            { paddingTop: insets.top + 28 },
+          ]}
+        >
           <View style={styles.headerTopRow}>
             <View>
               <Text style={styles.greeting}>Salut,</Text>
@@ -227,8 +234,7 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    backgroundColor: colors.border,
-    paddingTop: 28,
+    backgroundColor: "#DDEBDD",
     paddingBottom: 24,
     paddingHorizontal: 20,
     gap: 4,
@@ -253,17 +259,22 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   notificationIconBtn: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.warmWhite,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
   },
   notificationIconBtnPressed: {
-    backgroundColor: colors.border,
+    backgroundColor: "#F4F9F4",
   },
   notificationDot: {
     position: "absolute",
@@ -297,10 +308,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: colors.warmWhite,
+    backgroundColor: "rgba(253,251,248,0.94)",
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "rgba(253,251,248,0.2)",
     paddingHorizontal: 10,
     paddingVertical: 4,
   },

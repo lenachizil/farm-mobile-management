@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
@@ -91,6 +92,7 @@ function LogRow({
 export function AnimalDetailsScreen({ navigation, route }: any) {
   const { animalId } = route.params;
   const [filterType, setFilterType] = useState<AnimalLogType | undefined>();
+  const insets = useSafeAreaInsets();
 
   const { data: animal, isLoading, isError } = useGetAnimalByIdQuery(animalId);
 
@@ -147,10 +149,19 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
   return (
     <Screen edges={["left", "right"]}>
       <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
+        <View
+          style={[
+            styles.hero,
+            {
+              paddingTop: insets.top + 20,
+              minHeight: 252 + insets.top,
+            },
+          ]}
+        >
           <Pressable
             style={({ pressed }) => [
               styles.qrButton,
+              { top: insets.top + 16 },
               pressed && styles.qrButtonPressed,
             ]}
             onPress={() =>
@@ -357,15 +368,14 @@ const styles = StyleSheet.create({
   },
 
   hero: {
-    height: 252,
     backgroundColor: "#DDEBDD",
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+    paddingBottom: 18,
   },
   qrButton: {
     position: "absolute",
-    top: 16,
     right: 16,
     width: 44,
     height: 44,
@@ -423,12 +433,12 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    marginTop: -8,
+    marginTop: 0,
     backgroundColor: colors.cream,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     paddingHorizontal: 16,
-    paddingTop: 18,
+    paddingTop: 24,
     paddingBottom: 40,
   },
 

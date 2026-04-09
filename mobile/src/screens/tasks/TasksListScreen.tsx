@@ -25,6 +25,20 @@ import type { TaskResponse, TaskStatus } from "../../features/tasks/taskTypes";
 
 type TaskFilter = "all" | TaskStatus;
 
+const TASK_STATUS_PRIORITY: Record<TaskStatus, number> = {
+  NEW: 0,
+  IN_PROGRESS: 1,
+  COMPLETED: 2,
+  CANCELLED: 3,
+};
+
+function getTaskSortKey(task: TaskResponse) {
+  return {
+    statusPriority: TASK_STATUS_PRIORITY[task.status],
+    dueDate: task.dueDate ? new Date(task.dueDate).getTime() : Number.MAX_SAFE_INTEGER,
+  };
+}
+
 function getTaskSubtitle(task: TaskResponse, isOwner: boolean) {
   const assignee = `${task.assignedTo.firstName} ${task.assignedTo.lastName}`;
   const creator = `${task.createdBy.firstName} ${task.createdBy.lastName}`;
@@ -45,9 +59,15 @@ function TaskCard({
   onPress: () => void;
   isOwner: boolean;
 }) {
+  const isClosed = item.status === "COMPLETED" || item.status === "CANCELLED";
+
   return (
     <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [
+        styles.card,
+        isClosed && styles.cardClosed,
+        pressed && styles.cardPressed,
+      ]}
       onPress={onPress}
     >
       <View style={styles.cardTop}>
@@ -143,9 +163,14 @@ export function TasksListScreen({ navigation }: any) {
     }
 
     return [...list].sort((a, b) => {
-      const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
-      const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
-      return dateA - dateB;
+      const sortA = getTaskSortKey(a);
+      const sortB = getTaskSortKey(b);
+
+      if (sortA.statusPriority !== sortB.statusPriority) {
+        return sortA.statusPriority - sortB.statusPriority;
+      }
+
+      return sortA.dueDate - sortB.dueDate;
     });
   }, [tasks, filter, query]);
 
@@ -346,6 +371,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: 14,
     gap: 10,
+  },
+  cardClosed: {
+    backgroundColor: "#FAF9F6",
+    opacity: 0.82,
   },
   cardPressed: {
     backgroundColor: colors.border,

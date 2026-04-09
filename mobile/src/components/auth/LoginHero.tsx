@@ -1,16 +1,25 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "../../theme/colors";
 
 export function LoginHero() {
+  const insets = useSafeAreaInsets();
+
   return (
     <LinearGradient
       colors={[colors.sageDark, colors.sage, colors.sageMid]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={styles.hero}
+      style={[
+        styles.hero,
+        {
+          paddingTop: insets.top + 28,
+          minHeight: 210 + insets.top,
+        },
+      ]}
     >
       <View style={[styles.bubble, styles.bubbleRight]} />
       <View style={[styles.bubble, styles.bubbleLeft]} />
@@ -29,12 +38,13 @@ export function LoginHero() {
 
 const styles = StyleSheet.create({
   hero: {
-    height: 210,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
     position: 'relative',
     overflow: 'hidden',
+    paddingHorizontal: 20,
+    paddingBottom: 24,
   },
   bubble: {
     position: 'absolute',

@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
@@ -90,6 +91,7 @@ function ActionRow({
 
 export function ProfileScreen({ navigation }: any) {
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { data: me, isLoading } = useGetMeQuery();
   const [logout, { isLoading: isLogoutLoading }] = useLogoutMutation();
 
@@ -135,12 +137,12 @@ export function ProfileScreen({ navigation }: any) {
   };
 
   return (
-    <Screen>
+    <Screen edges={["left", "right", "bottom"]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.greenHeader}>
+        <View style={[styles.greenHeader, { paddingTop: insets.top + 32 }]}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
               {getInitials(me.firstName, me.lastName)}
@@ -246,7 +248,6 @@ const styles = StyleSheet.create({
 
   greenHeader: {
     backgroundColor: colors.border,
-    paddingTop: 32,
     paddingBottom: 24,
     paddingHorizontal: 20,
     alignItems: "center",

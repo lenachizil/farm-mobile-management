@@ -116,20 +116,7 @@ export function EmployeeTabs() {
         listeners={({ navigation }) => ({
           tabPress: (e) => {
             e.preventDefault();
-
-            const tabRoute = navigation
-              .getState()
-              .routes.find((route: any) => route.name === "Profil") as any;
-
             navigation.navigate("Profil", { screen: "Profile" });
-
-            const nestedStateKey = tabRoute?.state?.key as string | undefined;
-            if (nestedStateKey) {
-              navigation.dispatch({
-                ...StackActions.popToTop(),
-                target: nestedStateKey,
-              });
-            }
           },
         })}
       />

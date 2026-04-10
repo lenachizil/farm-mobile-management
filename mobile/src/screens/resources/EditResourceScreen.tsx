@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -7,8 +8,10 @@ import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
 import { SelectField } from "../../components/ui/SelectField";
 import { colors } from "../../theme/colors";
+import { useGetMeQuery } from "../../features/auth/authApi";
 import {
   useGetResourceByIdQuery,
+  useArchiveResourceMutation,
   useUpdateResourceMutation,
 } from "../../features/resources/resourceApi";
 import { RESOURCE_FILTER_OPTIONS } from "../../features/resources/resourceDisplay";
@@ -17,6 +20,7 @@ import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisi
 
 export function EditResourceScreen({ navigation, route }: any) {
   const { resourceId } = route.params;
+  const { data: me } = useGetMeQuery();
 
   const {
     data: resource,
@@ -30,6 +34,7 @@ export function EditResourceScreen({ navigation, route }: any) {
   );
 
   const [updateResource, { isLoading }] = useUpdateResourceMutation();
+  const [archiveResource, { isLoading: isArchiving }] = useArchiveResourceMutation();
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ResourceCategory | null>(null);
@@ -88,13 +93,24 @@ export function EditResourceScreen({ navigation, route }: any) {
 
   const parsedMinimumStock = Number(minimumStock.replace(",", "."));
 
+  const isDirty =
+    name.trim() !== resource.name ||
+    category !== resource.category ||
+    unit.trim() !== resource.unit ||
+    parsedMinimumStock !== resource.minimumStock ||
+    subdivisionId !== (resource.subdivisionId ?? "none") ||
+    notes.trim() !== (resource.notes ?? "");
+
   const canSubmit =
+    isDirty &&
     name.trim().length > 0 &&
     !!category &&
     unit.trim().length > 0 &&
     !Number.isNaN(parsedMinimumStock) &&
     parsedMinimumStock >= 0 &&
     !isLoading;
+
+  const canArchive = me?.role === "OWNER" && resource.isActive;
 
   const onSubmit = async () => {
     if (!canSubmit || !category) return;
@@ -129,6 +145,47 @@ export function EditResourceScreen({ navigation, route }: any) {
 
       Alert.alert("Eroare", message);
     }
+  };
+
+  const onArchive = () => {
+    if (!canArchive || isArchiving) {
+      return;
+    }
+
+    Alert.alert(
+      "Arhivează resursa",
+      "Resursa va fi scoasă din lista activă.",
+      [
+        { text: "Anulează", style: "cancel" },
+        {
+          text: isArchiving ? "Se arhivează..." : "Arhivează",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await archiveResource(resource.id).unwrap();
+              Alert.alert("Succes", "Resursa a fost arhivată.", [
+                {
+                  text: "OK",
+                  onPress: () => navigation.navigate("ResourcesList"),
+                },
+              ]);
+            } catch (error: any) {
+              let message = "Arhivarea resursei a eșuat.";
+
+              if (error?.data?.message) {
+                if (Array.isArray(error.data.message)) {
+                  message = error.data.message.join("\n");
+                } else {
+                  message = error.data.message;
+                }
+              }
+
+              Alert.alert("Eroare", message);
+            }
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -199,6 +256,27 @@ export function EditResourceScreen({ navigation, route }: any) {
           disabled={!canSubmit}
         />
 
+        {canArchive ? (
+          <Pressable
+            style={({ pressed }) => [
+              styles.archiveBtn,
+              pressed && !isArchiving && styles.archiveBtnPressed,
+              isArchiving && styles.archiveBtnDisabled,
+            ]}
+            onPress={onArchive}
+            disabled={isArchiving}
+          >
+            <MaterialCommunityIcons
+              name="archive-outline"
+              size={16}
+              color={colors.danger}
+            />
+            <Text style={styles.archiveText}>
+              {isArchiving ? "Se arhivează..." : "Arhivează resursa"}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <View style={styles.bottomLine}>
           <Pressable onPress={() => navigation.goBack()}>
             <Text style={styles.bottomLink}>Înapoi</Text>
@@ -239,5 +317,28 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_600SemiBold",
     fontSize: 13,
     color: colors.sageDark,
+  },
+  archiveBtn: {
+    height: 50,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E7B4B1",
+    backgroundColor: "#FFF4F3",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  archiveBtnPressed: {
+    opacity: 0.86,
+  },
+  archiveBtnDisabled: {
+    opacity: 0.6,
+  },
+  archiveText: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 14,
+    color: colors.danger,
   },
 });

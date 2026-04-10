@@ -14,6 +14,8 @@ import { CreateCropLogScreen } from "../../screens/crops/CreateCropLogScreen";
 import { EditCropLogScreen } from "../../screens/crops/EditCropLogScreen";
 import { CreateHarvestEntryScreen } from "../../screens/crops/CreateHarvestEntryScreen";
 import { EditHarvestEntryScreen } from "../../screens/crops/EditHarvestEntryScreen";
+import { CropLogDetailsScreen } from "../../screens/crops/CropLogDetailsScreen";
+import { HarvestEntryDetailsScreen } from "../../screens/crops/HarvestEntryDetailsScreen";
 
 export type ResourcesStackParamList = {
   ResourcesHub: undefined;
@@ -28,8 +30,10 @@ export type ResourcesStackParamList = {
   EditCrop: { cropId: string };
   CreateCropLog: { cropId: string };
   EditCropLog: { cropId: string; logId: string };
+  CropLogDetails: { cropId: string; logId: string };
   CreateHarvestEntry: { cropId: string };
   EditHarvestEntry: { cropId: string; entryId: string };
+  HarvestEntryDetails: { cropId: string; entryId: string };
 };
 
 const Stack = createNativeStackNavigator<ResourcesStackParamList>();
@@ -52,6 +56,7 @@ export function ResourcesStack() {
       <Stack.Screen name="EditCrop" component={EditCropScreen} />
       <Stack.Screen name="CreateCropLog" component={CreateCropLogScreen} />
       <Stack.Screen name="EditCropLog" component={EditCropLogScreen} />
+      <Stack.Screen name="CropLogDetails" component={CropLogDetailsScreen} />
       <Stack.Screen
         name="CreateHarvestEntry"
         component={CreateHarvestEntryScreen}
@@ -59,6 +64,10 @@ export function ResourcesStack() {
       <Stack.Screen
         name="EditHarvestEntry"
         component={EditHarvestEntryScreen}
+      />
+      <Stack.Screen
+        name="HarvestEntryDetails"
+        component={HarvestEntryDetailsScreen}
       />
     </Stack.Navigator>
   );

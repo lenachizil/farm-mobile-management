@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -6,7 +6,6 @@ import { Screen } from "../../components/layout/Screen";
 import { colors } from "../../theme/colors";
 import { useGetMeQuery } from "../../features/auth/authApi";
 import {
-  useArchiveResourceMutation,
   useGetResourceByIdQuery,
   useGetResourceMovementsQuery,
 } from "../../features/resources/resourceApi";
@@ -15,6 +14,8 @@ import {
   getStockLevel,
   getStockProgressPercent,
   RESOURCE_CATEGORY_LABELS,
+  RESOURCE_MOVEMENT_ICON_COLORS,
+  RESOURCE_MOVEMENT_ICONS,
   RESOURCE_MOVEMENT_LABELS,
 } from "../../features/resources/resourceDisplay";
 import { StockProgressBar } from "../../components/ui/StockProgressBar";
@@ -41,12 +42,11 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 export function ResourceDetailsScreen({ navigation, route }: any) {
   const { resourceId } = route.params;
   const { data: me } = useGetMeQuery();
+  const [visibleMovementCount, setVisibleMovementCount] = useState(5);
 
   const { data: resource, isLoading } = useGetResourceByIdQuery(resourceId);
   const { data: movements = [] } = useGetResourceMovementsQuery({ resourceId });
-
-  const [archiveResource, { isLoading: isArchiving }] =
-    useArchiveResourceMutation();
+  const visibleMovements = movements.slice(0, visibleMovementCount);
 
   if (isLoading || !resource) {
     return (
@@ -60,16 +60,6 @@ export function ResourceDetailsScreen({ navigation, route }: any) {
 
   const level = getStockLevel(resource);
   const progress = getStockProgressPercent(resource);
-  const canArchive = me?.role === "OWNER";
-
-  const archive = async () => {
-    try {
-      await archiveResource(resource.id).unwrap();
-      navigation.goBack();
-    } catch (error) {
-      console.log(error);
-    }
-  };
 
   return (
     <Screen>
@@ -171,30 +161,18 @@ export function ResourceDetailsScreen({ navigation, route }: any) {
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Mișcări recente</Text>
+          <Text style={styles.sectionTitle}>MIȘCĂRI RECENTE</Text>
         </View>
 
         <View style={styles.card}>
-          {movements.slice(0, 8).map((movement, index) => (
+          {visibleMovements.map((movement, index) => (
             <React.Fragment key={movement.id}>
               <View style={styles.movementRow}>
                 <View style={styles.movementIconWrap}>
                   <MaterialCommunityIcons
-                    name={
-                      movement.type === "IN"
-                        ? "arrow-bottom-left"
-                        : movement.type === "OUT"
-                          ? "arrow-top-right"
-                          : "tune"
-                    }
+                    name={RESOURCE_MOVEMENT_ICONS[movement.type] as any}
                     size={16}
-                    color={
-                      movement.type === "IN"
-                        ? colors.sage
-                        : movement.type === "OUT"
-                          ? colors.danger
-                          : colors.strengthMedium
-                    }
+                    color={RESOURCE_MOVEMENT_ICON_COLORS[movement.type]}
                   />
                 </View>
 
@@ -216,7 +194,7 @@ export function ResourceDetailsScreen({ navigation, route }: any) {
                   {formatStock(movement.quantity)} {resource.unit}
                 </Text>
               </View>
-              {index < Math.min(movements.length, 8) - 1 && (
+              {index < visibleMovements.length - 1 && (
                 <View style={styles.divider} />
               )}
             </React.Fragment>
@@ -229,28 +207,27 @@ export function ResourceDetailsScreen({ navigation, route }: any) {
               </Text>
             </View>
           )}
+
+          {movements.length > visibleMovementCount ? (
+            <View style={styles.loadMoreWrap}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.loadMoreBtn,
+                  pressed && styles.loadMoreBtnPressed,
+                ]}
+                onPress={() => setVisibleMovementCount((count) => count + 5)}
+              >
+                <Text style={styles.loadMoreText}>Vezi mai mult</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
 
-        {canArchive ? (
-          <Pressable
-            style={({ pressed }) => [
-              styles.archiveBtn,
-              pressed && styles.archiveBtnPressed,
-              isArchiving && styles.archiveBtnDisabled,
-            ]}
-            onPress={archive}
-            disabled={isArchiving}
-          >
-            <MaterialCommunityIcons
-              name="archive-outline"
-              size={16}
-              color={colors.danger}
-            />
-            <Text style={styles.archiveText}>
-              {isArchiving ? "Se arhivează..." : "Arhivează resursa"}
-            </Text>
+        <View style={styles.bottomLine}>
+          <Pressable onPress={() => navigation.goBack()}>
+            <Text style={styles.bottomLink}>Înapoi</Text>
           </Pressable>
-        ) : null}
+        </View>
       </ScrollView>
     </Screen>
   );
@@ -393,8 +370,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: "DMSans_600SemiBold",
-    fontSize: 11,
-    letterSpacing: 0.6,
+    fontSize: 12,
+    letterSpacing: 1.2,
     color: colors.inkPale,
   },
 
@@ -453,5 +430,35 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 14,
     color: colors.danger,
+  },
+  loadMoreWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    alignItems: "center",
+  },
+  loadMoreBtn: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  loadMoreBtnPressed: {
+    backgroundColor: colors.border,
+  },
+  loadMoreText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.sageDark,
+  },
+  bottomLine: {
+    marginTop: 8,
+    alignItems: "center",
+  },
+  bottomLink: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 14,
+    color: colors.sageDark,
   },
 });

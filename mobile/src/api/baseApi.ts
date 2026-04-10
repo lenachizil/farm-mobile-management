@@ -4,6 +4,8 @@ import { baseQueryWithAuth } from "./baseQueryWithAuth";
 export const baseApi = createApi({
   reducerPath: "baseApi",
   baseQuery: baseQueryWithAuth,
+  refetchOnFocus: true,
+  refetchOnReconnect: true,
   tagTypes: [
     "Me",
     "Farm",
@@ -14,6 +16,7 @@ export const baseApi = createApi({
     "Crops",
     "CropLogs",
     "HarvestEntries",
+    "AnimalProduction",
     "Notification",
     "Task",
   ],

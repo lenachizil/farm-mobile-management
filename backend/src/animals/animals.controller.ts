@@ -18,6 +18,9 @@ import { UpdateAnimalDto } from './dto/update-animal.dto';
 import { CreateAnimalLogDto } from './dto/create-animal-log.dto';
 import { UpdateAnimalLogDto } from './dto/update-animal-log.dto';
 import { QueryAnimalLogsDto } from './dto/query-animal-logs.dto';
+import { CreateAnimalProductionDto } from './dto/create-animal-production.dto';
+import { UpdateAnimalProductionDto } from './dto/update-animal-production.dto';
+import { QueryAnimalProductionsDto } from './dto/query-animal-productions.dto';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../common/roles/roles.guard';
@@ -102,5 +105,54 @@ export class AnimalsController {
   @Delete('logs/:logId')
   removeLog(@Req() req: RequestWithUser, @Param('logId') logId: string) {
     return this.animalsService.removeLog(req.user.userId, logId);
+  }
+
+  @Post(':animalId/productions')
+  createProduction(
+    @Req() req: RequestWithUser,
+    @Param('animalId') animalId: string,
+    @Body() dto: CreateAnimalProductionDto,
+  ) {
+    return this.animalsService.createProduction(req.user.userId, animalId, dto);
+  }
+
+  @Get(':animalId/productions')
+  findProductions(
+    @Req() req: RequestWithUser,
+    @Param('animalId') animalId: string,
+    @Query() query: QueryAnimalProductionsDto,
+  ) {
+    return this.animalsService.findProductions(req.user.userId, animalId, query);
+  }
+
+  @Get('productions/:productionId')
+  findOneProduction(
+    @Req() req: RequestWithUser,
+    @Param('productionId') productionId: string,
+  ) {
+    return this.animalsService.findOneProduction(req.user.userId, productionId);
+  }
+
+  @Patch('productions/:productionId')
+  updateProduction(
+    @Req() req: RequestWithUser,
+    @Param('productionId') productionId: string,
+    @Body() dto: UpdateAnimalProductionDto,
+  ) {
+    return this.animalsService.updateProduction(
+      req.user.userId,
+      productionId,
+      dto,
+    );
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(Role.OWNER)
+  @Delete('productions/:productionId')
+  removeProduction(
+    @Req() req: RequestWithUser,
+    @Param('productionId') productionId: string,
+  ) {
+    return this.animalsService.removeProduction(req.user.userId, productionId);
   }
 }

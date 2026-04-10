@@ -16,6 +16,7 @@ import {
   useGetAnimalByIdQuery,
   useGetAnimalLogsQuery,
 } from "../../features/animals/animalApi";
+import { useGetAnimalProductionsQuery } from "../../features/animals/animalApi";
 import {
   ANIMAL_SEX_LABELS,
   ANIMAL_SPECIES_ICONS,
@@ -27,7 +28,12 @@ import {
   ANIMAL_LOG_TYPE_ICONS,
   formatAnimalLogDate,
 } from "../../features/animals/animalLogDisplay";
-import type { AnimalLogType } from "../../features/animals/animalTypes";
+import {
+  ANIMAL_PRODUCTION_TYPE_ICONS,
+  ANIMAL_PRODUCTION_TYPE_LABELS,
+  formatAnimalProductionDate,
+} from "../../features/animals/animalProductionDisplay";
+import type { AnimalLogType, AnimalProductionType } from "../../features/animals/animalTypes";
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
@@ -89,9 +95,59 @@ function LogRow({
   );
 }
 
+function ProductionRow({
+  item,
+  onPress,
+}: {
+  item: {
+    id: string;
+    metricType: AnimalProductionType;
+    quantity: number;
+    unit: string;
+    eventDate: string;
+    notes: string | null;
+    createdBy: {
+      firstName: string;
+      lastName: string;
+    };
+  };
+  onPress: () => void;
+}) {
+  const secondaryParts = [
+    formatAnimalProductionDate(item.eventDate),
+    `${item.quantity} ${item.unit}`,
+    `${item.createdBy.firstName} ${item.createdBy.lastName}`,
+  ];
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.logRow, pressed && styles.logRowPressed]}
+      onPress={onPress}
+    >
+      <View style={styles.logIconWrap}>
+        <MaterialCommunityIcons
+          name={ANIMAL_PRODUCTION_TYPE_ICONS[item.metricType]}
+          size={16}
+          color={colors.sageDark}
+        />
+      </View>
+
+      <View style={styles.logContent}>
+        <Text style={styles.logTitle}>
+          {ANIMAL_PRODUCTION_TYPE_LABELS[item.metricType]}
+        </Text>
+        <Text style={styles.logSubtitle}>{secondaryParts.join(" · ")}</Text>
+        {item.notes ? <Text style={styles.logDescription}>{item.notes}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 export function AnimalDetailsScreen({ navigation, route }: any) {
   const { animalId } = route.params;
   const [filterType, setFilterType] = useState<AnimalLogType | undefined>();
+  const [visibleLogCount, setVisibleLogCount] = useState(5);
+  const [visibleProductionCount, setVisibleProductionCount] = useState(5);
   const insets = useSafeAreaInsets();
 
   const { data: animal, isLoading, isError } = useGetAnimalByIdQuery(animalId);
@@ -101,8 +157,19 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
       animalId,
       params: filterType ? { type: filterType } : undefined,
     },
-    { skip: !animal },
+    { skip: !animal, refetchOnMountOrArgChange: true },
   );
+
+  const { data: productions = [], isLoading: productionsLoading } =
+    useGetAnimalProductionsQuery(
+      {
+        animalId,
+      },
+      { skip: !animal, refetchOnMountOrArgChange: true },
+    );
+
+  const visibleLogs = logs.slice(0, visibleLogCount);
+  const visibleProductions = productions.slice(0, visibleProductionCount);
 
   const infoTiles = useMemo(() => {
     if (!animal) {
@@ -256,8 +323,8 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
               >
                 <MaterialCommunityIcons
                   name="plus"
-                  size={16}
-                  color={colors.warmWhite}
+                  size={15}
+                  color={colors.sageDark}
                 />
                 <Text style={styles.addButtonText}>Adaugă</Text>
               </Pressable>
@@ -306,7 +373,7 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
               ) : null}
 
               {!logsLoading &&
-                logs.map((log, index) => (
+                visibleLogs.map((log, index) => (
                   <View key={log.id}>
                     <LogRow
                       item={log}
@@ -316,11 +383,91 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
                         })
                       }
                     />
-                    {index < logs.length - 1 ? (
+                    {index < visibleLogs.length - 1 ? (
                       <View style={styles.logDivider} />
                     ) : null}
                   </View>
                 ))}
+
+              {!logsLoading && logs.length > visibleLogCount ? (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.loadMoreBtn,
+                    pressed && styles.loadMoreBtnPressed,
+                  ]}
+                  onPress={() => setVisibleLogCount((count) => count + 5)}
+                >
+                  <Text style={styles.loadMoreText}>Vezi mai mult</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+
+          <View style={styles.logsSection}>
+            <View style={styles.logsSectionHeader}>
+              <Text style={styles.logsHeading}>PRODUCȚIE</Text>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.addButton,
+                  pressed && styles.addButtonPressed,
+                ]}
+                onPress={() =>
+                  navigation.navigate("CreateAnimalProduction", {
+                    animalId: animal.id,
+                  })
+                }
+              >
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={15}
+                  color={colors.sageDark}
+                />
+                <Text style={styles.addButtonText}>Adaugă</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.logsPanel}>
+              {productionsLoading ? (
+                <Text style={styles.emptyText}>Se încarcă...</Text>
+              ) : null}
+
+              {!productionsLoading && productions.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  Nu există producții înregistrate.
+                </Text>
+              ) : null}
+
+              {!productionsLoading &&
+                visibleProductions.map((production, index) => (
+                  <View key={production.id}>
+                    <ProductionRow
+                      item={production}
+                      onPress={() =>
+                        navigation.navigate("AnimalProductionDetails", {
+                          productionId: production.id,
+                        })
+                      }
+                    />
+                    {index < visibleProductions.length - 1 ? (
+                      <View style={styles.logDivider} />
+                    ) : null}
+                  </View>
+                ))}
+
+              {!productionsLoading && productions.length > visibleProductionCount ? (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.loadMoreBtn,
+                    pressed && styles.loadMoreBtnPressed,
+                  ]}
+                  onPress={() =>
+                    setVisibleProductionCount((count) => count + 5)
+                  }
+                >
+                  <Text style={styles.loadMoreText}>Vezi mai mult</Text>
+                </Pressable>
+              ) : null}
             </View>
           </View>
 
@@ -557,21 +704,24 @@ const styles = StyleSheet.create({
   },
 
   addButton: {
+    height: 34,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    justifyContent: "center",
+    gap: 4,
     paddingHorizontal: 12,
-    paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: colors.sageDark,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
   },
   addButtonPressed: {
-    opacity: 0.86,
+    backgroundColor: colors.border,
   },
   addButtonText: {
     fontFamily: "DMSans_500Medium",
     fontSize: 13,
-    color: colors.warmWhite,
+    color: colors.sageDark,
   },
 
   filterScroll: {
@@ -655,6 +805,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.inkSoft,
     paddingVertical: 12,
+  },
+  loadMoreBtn: {
+    marginTop: 8,
+    alignSelf: "center",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: colors.warmWhite,
+  },
+  loadMoreBtnPressed: {
+    backgroundColor: colors.border,
+  },
+  loadMoreText: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.sageDark,
   },
 
   editBtn: {

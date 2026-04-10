@@ -48,8 +48,15 @@ enum AnimalLogType {
   PROCEDURE
   VACCINATION
   CHECKUP
-  PRODUCTION
   NOTE
+}
+
+enum AnimalProductionType {
+  MILK
+  EGGS
+  WOOL
+  MEAT
+  OTHER
 }
 
 enum ResourceCategory {
@@ -131,6 +138,7 @@ model User {
   subdivision   Subdivision? @relation("SubdivisionEmployees", fields: [subdivisionId], references: [id])
 
   animalLogs        AnimalLog[]             @relation("AnimalLogCreatedBy")
+  animalProductions AnimalProduction[]      @relation("AnimalProductionCreatedBy")
   resourceMovements ResourceStockMovement[] @relation("ResourceMovementPerformedBy")
   harvestEntries    HarvestEntry[]          @relation("HarvestEntryCreatedBy")
   cropLogs          CropLog[]               @relation("CropLogCreatedBy")
@@ -158,6 +166,7 @@ model Farm {
   animals       Animal[]
   resources     Resource[]
   crops         Crop[]
+  animalProductions AnimalProduction[]
   notifications Notification[]
   tasks         Task[]
 
@@ -176,6 +185,7 @@ model Subdivision {
   farm              Farm                    @relation(fields: [farmId], references: [id])
   employees         User[]                  @relation("SubdivisionEmployees")
   animals           Animal[]
+  animalProductions AnimalProduction[]
   resources         Resource[]
   resourceMovements ResourceStockMovement[]
   crops             Crop[]
@@ -204,6 +214,7 @@ model Animal {
   farm        Farm        @relation(fields: [farmId], references: [id])
   subdivision Subdivision @relation(fields: [subdivisionId], references: [id])
   logs        AnimalLog[]
+  productions AnimalProduction[]
 
   @@unique([farmId, code])
   @@index([farmId])
@@ -230,6 +241,33 @@ model AnimalLog {
 
   @@index([animalId])
   @@index([type])
+  @@index([eventDate])
+  @@index([createdById])
+}
+
+model AnimalProduction {
+  id            String               @id @default(uuid())
+  animalId      String
+  farmId        String
+  subdivisionId String?
+  metricType    AnimalProductionType
+  quantity      Float
+  unit          String
+  eventDate     DateTime
+  notes         String?
+  createdById   String
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  animal      Animal       @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  farm        Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  subdivision Subdivision? @relation(fields: [subdivisionId], references: [id], onDelete: SetNull)
+  createdBy   User         @relation("AnimalProductionCreatedBy", fields: [createdById], references: [id])
+
+  @@index([animalId])
+  @@index([farmId])
+  @@index([subdivisionId])
+  @@index([metricType])
   @@index([eventDate])
   @@index([createdById])
 }

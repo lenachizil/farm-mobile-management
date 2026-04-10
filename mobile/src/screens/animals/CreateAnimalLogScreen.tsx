@@ -20,9 +20,7 @@ import {
 } from "../../features/animals/animalApi";
 import { formatDateToIso } from "../../features/animals/animalDisplay";
 import {
-  canSubmitAnimalLogForm,
   extractErrorMessage,
-  parseNumericValue,
 } from "../../features/animals/animalFormHelpers";
 import { ANIMAL_LOG_TYPE_OPTIONS } from "../../features/animals/animalLogDisplay";
 import type { AnimalLogType } from "../../features/animals/animalTypes";
@@ -40,14 +38,7 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
   const [type, setType] = useState<AnimalLogType | null>(null);
   const [title, setTitle] = useState("");
   const [eventDate, setEventDate] = useState<Date | null>(new Date());
-  const [numericValueRaw, setNumericValueRaw] = useState("");
-  const [unit, setUnit] = useState("");
   const [description, setDescription] = useState("");
-
-  const numericValue = useMemo(
-    () => parseNumericValue(numericValueRaw),
-    [numericValueRaw],
-  );
 
   if (isAnimalLoading) {
     return (
@@ -74,13 +65,11 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
     );
   }
 
-  const canSubmit = canSubmitAnimalLogForm({
-    type,
-    title,
-    eventDate,
-    numericValue,
-    isLoading,
-  });
+  const canSubmit =
+    type !== null &&
+    title.trim().length > 0 &&
+    eventDate !== null &&
+    !isLoading;
 
   const onSubmit = async () => {
     if (!canSubmit || !type || !eventDate) {
@@ -94,8 +83,6 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
           type,
           title: title.trim(),
           eventDate: formatDateToIso(eventDate),
-          numericValue,
-          unit: unit.trim() || undefined,
           description: description.trim() || undefined,
         },
       }).unwrap();
@@ -150,26 +137,6 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
           maximumDate={new Date()}
         />
 
-        <View style={styles.row2}>
-          <View style={styles.col}>
-            <AppInput
-              label="Valoare numerică"
-              value={numericValueRaw}
-              onChangeText={setNumericValueRaw}
-              placeholder="22"
-              keyboardType="decimal-pad"
-            />
-          </View>
-          <View style={styles.col}>
-            <AppInput
-              label="Unitate"
-              value={unit}
-              onChangeText={setUnit}
-              placeholder="L/zi, kg, ml"
-            />
-          </View>
-        </View>
-
         <View style={styles.notesGroup}>
           <Text style={styles.notesLabel}>Descriere</Text>
           <TextInput
@@ -219,13 +186,6 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_400Regular",
     fontSize: 14,
     color: colors.inkSoft,
-  },
-  row2: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  col: {
-    flex: 1,
   },
   notesGroup: {
     gap: 6,

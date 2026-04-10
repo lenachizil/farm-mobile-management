@@ -18,6 +18,17 @@ export const CROP_LOG_TYPE_LABEL: Record<CropLogType, string> = {
   OTHER: "Altul",
 };
 
+export const CROP_LOG_TYPE_ICONS: Record<CropLogType, string> = {
+  PLANTING: "sprout",
+  IRRIGATION: "water-outline",
+  FERTILIZATION: "leaf",
+  SPRAYING: "spray-bottle",
+  INSPECTION: "clipboard-check-outline",
+  HARVEST_NOTE: "basket-fill",
+  NOTE: "text-box-outline",
+  OTHER: "tag-outline",
+};
+
 export const CROP_STATUS_OPTIONS = Object.entries(CROP_STATUS_LABEL).map(
   ([value, label]) => ({
     value: value as CropStatus,

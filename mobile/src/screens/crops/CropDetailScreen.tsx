@@ -1,18 +1,20 @@
-import React from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
 import { colors } from "../../theme/colors";
-import { useGetMeQuery } from "../../features/auth/authApi";
 import {
-	useDeleteCropLogMutation,
-	useDeleteHarvestEntryMutation,
 	useGetCropByIdQuery,
 	useGetCropLogsQuery,
 	useGetHarvestEntriesQuery,
 } from "../../features/crops/cropApi";
-import { CROP_LOG_TYPE_LABEL, CROP_STATUS_LABEL, formatDate } from "../../features/crops/cropDisplay";
+import {
+	CROP_LOG_TYPE_ICONS,
+	CROP_LOG_TYPE_LABEL,
+	CROP_STATUS_LABEL,
+	formatDate,
+} from "../../features/crops/cropDisplay";
 
 function formatQuantity(value: number) {
 	return value.toLocaleString("ro-RO", { maximumFractionDigits: 2 });
@@ -27,80 +29,26 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 	);
 }
 
-function getLogIcon(type: string): keyof typeof MaterialCommunityIcons.glyphMap {
-	switch (type) {
-		case "IRRIGATION":
-			return "water-outline";
-		case "FERTILIZATION":
-			return "spray-bottle";
-		case "SPRAYING":
-			return "weather-partly-rainy";
-		case "INSPECTION":
-			return "clipboard-text-search-outline";
-		case "HARVEST_NOTE":
-			return "notebook-outline";
-		case "PLANTING":
-			return "sprout";
-		default:
-			return "text-box-outline";
-	}
-}
-
 export function CropDetailScreen({ navigation, route }: any) {
 	const { cropId } = route.params;
-	const { data: me } = useGetMeQuery();
+	const [visibleLogCount, setVisibleLogCount] = useState(5);
+	const [visibleEntryCount, setVisibleEntryCount] = useState(5);
 
 	const { data: crop, isLoading } = useGetCropByIdQuery(cropId);
-	const { data: logs = [] } = useGetCropLogsQuery({ cropId });
-	const { data: entries = [] } = useGetHarvestEntriesQuery({ cropId });
+	const { data: logs = [] } = useGetCropLogsQuery(
+		{ cropId },
+		{ refetchOnMountOrArgChange: true },
+	);
+	const { data: entries = [] } = useGetHarvestEntriesQuery(
+		{ cropId },
+		{ refetchOnMountOrArgChange: true },
+	);
 
-	const [deleteCropLog, { isLoading: isDeletingLog }] = useDeleteCropLogMutation();
-	const [deleteHarvestEntry, { isLoading: isDeletingEntry }] =
-		useDeleteHarvestEntryMutation();
-
-	const isOwner = me?.role === "OWNER";
-
-	const onDeleteLog = (logId: string) => {
-		Alert.alert("Ștergi logul?", "Acțiunea nu poate fi anulată.", [
-			{ text: "Renunță", style: "cancel" },
-			{
-				text: "Șterge",
-				style: "destructive",
-				onPress: async () => {
-					try {
-						await deleteCropLog({ logId, cropId }).unwrap();
-					} catch (error: any) {
-						const message =
-							typeof error?.data?.message === "string"
-								? error.data.message
-								: "Ștergerea logului a eșuat.";
-						Alert.alert("Eroare", message);
-					}
-				},
-			},
-		]);
-	};
-
-	const onDeleteEntry = (entryId: string) => {
-		Alert.alert("Ștergi înregistrarea?", "Acțiunea nu poate fi anulată.", [
-			{ text: "Renunță", style: "cancel" },
-			{
-				text: "Șterge",
-				style: "destructive",
-				onPress: async () => {
-					try {
-						await deleteHarvestEntry({ entryId, cropId }).unwrap();
-					} catch (error: any) {
-						const message =
-							typeof error?.data?.message === "string"
-								? error.data.message
-								: "Ștergerea înregistrării a eșuat.";
-						Alert.alert("Eroare", message);
-					}
-				},
-			},
-		]);
-	};
+	const visibleLogs = useMemo(() => logs.slice(0, visibleLogCount), [logs, visibleLogCount]);
+	const visibleEntries = useMemo(
+		() => entries.slice(0, visibleEntryCount),
+		[entries, visibleEntryCount],
+	);
 
 	if (isLoading || !crop) {
 		return (
@@ -202,7 +150,7 @@ export function CropDetailScreen({ navigation, route }: any) {
 				</View>
 
 				<View style={styles.sectionHeader}>
-					<Text style={styles.sectionTitle}>Jurnal cultură</Text>
+					<Text style={styles.sectionTitle}>ISTORIC</Text>
 					<Pressable
 						style={({ pressed }) => [
 							styles.sectionActionBtn,
@@ -215,62 +163,39 @@ export function CropDetailScreen({ navigation, route }: any) {
 					</Pressable>
 				</View>
 
-				<View style={styles.card}>
-					{logs.map((log, index) => (
+				<View style={styles.logsPanel}>
+					{visibleLogs.map((log, index) => (
 						<React.Fragment key={log.id}>
-							<View style={styles.listRow}>
-								<View style={styles.rowIconWrap}>
+							<Pressable
+								style={({ pressed }) => [styles.logRow, pressed && styles.logRowPressed]}
+								onPress={() =>
+									navigation.navigate("CropLogDetails", {
+										cropId,
+										logId: log.id,
+									})
+								}
+							>
+								<View style={styles.logIconWrap}>
 									<MaterialCommunityIcons
-										name={getLogIcon(log.type)}
+										name={CROP_LOG_TYPE_ICONS[log.type] as any}
 										size={17}
 										color={colors.sageDark}
 									/>
 								</View>
 
-								<View style={{ flex: 1 }}>
-									<Text style={styles.itemTitle}>{log.title}</Text>
-									<Text style={styles.itemMeta}>
+								<View style={styles.logContent}>
+									<Text style={styles.logTitle}>{log.title}</Text>
+									<Text style={styles.logSubtitle}>
 										{CROP_LOG_TYPE_LABEL[log.type]} · {formatDate(log.eventDate)}
 									</Text>
 									{!!log.description && (
-										<Text style={styles.itemDescription} numberOfLines={2}>
+										<Text style={styles.logDescription} numberOfLines={2}>
 											{log.description}
 										</Text>
 									)}
 								</View>
-
-								{isOwner ? (
-									<View style={styles.actionsRow}>
-										<Pressable
-											style={styles.iconBtn}
-											onPress={() =>
-												navigation.navigate("EditCropLog", {
-													cropId,
-													logId: log.id,
-												})
-											}
-										>
-											<MaterialCommunityIcons
-												name="pencil-outline"
-												size={17}
-												color={colors.sageDark}
-											/>
-										</Pressable>
-										<Pressable
-											style={styles.iconBtn}
-											disabled={isDeletingLog}
-											onPress={() => onDeleteLog(log.id)}
-										>
-											<MaterialCommunityIcons
-												name="delete-outline"
-												size={17}
-												color={colors.danger}
-											/>
-										</Pressable>
-									</View>
-								) : null}
-							</View>
-							{index < logs.length - 1 && <View style={styles.divider} />}
+							</Pressable>
+							{index < visibleLogs.length - 1 && <View style={styles.logDivider} />}
 						</React.Fragment>
 					))}
 
@@ -279,10 +204,21 @@ export function CropDetailScreen({ navigation, route }: any) {
 							<Text style={styles.emptyText}>Nu există loguri pentru această cultură.</Text>
 						</View>
 					)}
+
+					{logs.length > visibleLogCount ? (
+						<View style={styles.loadMoreWrap}>
+							<Pressable
+								style={({ pressed }) => [styles.loadMoreBtn, pressed && styles.loadMoreBtnPressed]}
+								onPress={() => setVisibleLogCount((count) => count + 5)}
+							>
+								<Text style={styles.loadMoreText}>Vezi mai mult</Text>
+							</Pressable>
+						</View>
+					) : null}
 				</View>
 
 				<View style={styles.sectionHeader}>
-					<Text style={styles.sectionTitle}>Înregistrări recoltă</Text>
+					<Text style={styles.sectionTitle}>RECOLTE</Text>
 					<Pressable
 						style={({ pressed }) => [
 							styles.sectionActionBtn,
@@ -295,11 +231,19 @@ export function CropDetailScreen({ navigation, route }: any) {
 					</Pressable>
 				</View>
 
-				<View style={styles.card}>
-					{entries.map((entry, index) => (
+				<View style={styles.logsPanel}>
+					{visibleEntries.map((entry, index) => (
 						<React.Fragment key={entry.id}>
-							<View style={styles.listRow}>
-								<View style={styles.rowIconWrap}>
+							<Pressable
+								style={({ pressed }) => [styles.logRow, pressed && styles.logRowPressed]}
+								onPress={() =>
+									navigation.navigate("HarvestEntryDetails", {
+										cropId,
+										entryId: entry.id,
+									})
+								}
+							>
+								<View style={styles.logIconWrap}>
 									<MaterialCommunityIcons
 										name="basket-fill"
 										size={16}
@@ -307,53 +251,22 @@ export function CropDetailScreen({ navigation, route }: any) {
 									/>
 								</View>
 
-								<View style={{ flex: 1 }}>
-									<Text style={styles.itemTitle}>
+								<View style={styles.logContent}>
+									<Text style={styles.logTitle}>
 										{formatQuantity(entry.quantity)} {crop.unit}
 									</Text>
-									<Text style={styles.itemMeta}>
+									<Text style={styles.logSubtitle}>
 										{formatDate(entry.harvestDate)}
 										{entry.qualityGrade ? ` · Calitate ${entry.qualityGrade}` : ""}
 									</Text>
 									{!!entry.notes && (
-										<Text style={styles.itemDescription} numberOfLines={2}>
+										<Text style={styles.logDescription} numberOfLines={2}>
 											{entry.notes}
 										</Text>
 									)}
 								</View>
-
-								{isOwner ? (
-									<View style={styles.actionsRow}>
-										<Pressable
-											style={styles.iconBtn}
-											onPress={() =>
-												navigation.navigate("EditHarvestEntry", {
-													cropId,
-													entryId: entry.id,
-												})
-											}
-										>
-											<MaterialCommunityIcons
-												name="pencil-outline"
-												size={17}
-												color={colors.sageDark}
-											/>
-										</Pressable>
-										<Pressable
-											style={styles.iconBtn}
-											disabled={isDeletingEntry}
-											onPress={() => onDeleteEntry(entry.id)}
-										>
-											<MaterialCommunityIcons
-												name="delete-outline"
-												size={17}
-												color={colors.danger}
-											/>
-										</Pressable>
-									</View>
-								) : null}
-							</View>
-							{index < entries.length - 1 && <View style={styles.divider} />}
+							</Pressable>
+							{index < visibleEntries.length - 1 && <View style={styles.logDivider} />}
 						</React.Fragment>
 					))}
 
@@ -364,6 +277,23 @@ export function CropDetailScreen({ navigation, route }: any) {
 							</Text>
 						</View>
 					)}
+
+					{entries.length > visibleEntryCount ? (
+						<View style={styles.loadMoreWrap}>
+							<Pressable
+								style={({ pressed }) => [styles.loadMoreBtn, pressed && styles.loadMoreBtnPressed]}
+								onPress={() => setVisibleEntryCount((count) => count + 5)}
+							>
+								<Text style={styles.loadMoreText}>Vezi mai mult</Text>
+							</Pressable>
+						</View>
+					) : null}
+				</View>
+
+				<View style={styles.bottomLine}>
+					<Pressable onPress={() => navigation.goBack()}>
+						<Text style={styles.bottomLink}>Înapoi</Text>
+					</Pressable>
 				</View>
 			</ScrollView>
 		</Screen>
@@ -533,8 +463,9 @@ const styles = StyleSheet.create({
 	},
 	sectionTitle: {
 		fontFamily: "DMSans_600SemiBold",
-		fontSize: 16,
-		color: colors.ink,
+		fontSize: 12,
+		letterSpacing: 1.2,
+		color: colors.inkPale,
 	},
 	sectionActionBtn: {
 		height: 34,
@@ -557,58 +488,86 @@ const styles = StyleSheet.create({
 		color: colors.sageDark,
 	},
 
-	listRow: {
+	logsPanel: {
+		backgroundColor: colors.cream,
+	},
+	logRow: {
 		flexDirection: "row",
 		alignItems: "flex-start",
-		gap: 10,
-		paddingHorizontal: 12,
+		gap: 12,
 		paddingVertical: 12,
 	},
-	rowIconWrap: {
-		width: 30,
-		height: 30,
-		borderRadius: 9,
+	logRowPressed: {
+		opacity: 0.72,
+	},
+	logDivider: {
+		height: 1,
 		backgroundColor: colors.border,
-		alignItems: "center",
-		justifyContent: "center",
-		marginTop: 1,
+		marginLeft: 42,
 	},
-
-	actionsRow: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 6,
-		marginLeft: 2,
-	},
-	iconBtn: {
+	logIconWrap: {
 		width: 30,
 		height: 30,
-		borderRadius: 9,
+		borderRadius: 10,
+		backgroundColor: colors.warmWhite,
 		borderWidth: 1,
 		borderColor: colors.border,
-		backgroundColor: colors.cream,
 		alignItems: "center",
 		justifyContent: "center",
+		marginTop: 2,
 	},
-
-	itemTitle: {
-		fontFamily: "DMSans_600SemiBold",
-		fontSize: 14,
+	logContent: {
+		flex: 1,
+	},
+	logTitle: {
+		fontFamily: "DMSans_500Medium",
+		fontSize: 16,
 		color: colors.ink,
 	},
-	itemMeta: {
+	logSubtitle: {
 		fontFamily: "DMSans_400Regular",
 		fontSize: 12,
 		color: colors.inkSoft,
-		marginTop: 2,
+		marginTop: 3,
 	},
-	itemDescription: {
-		marginTop: 6,
+	logDescription: {
 		fontFamily: "DMSans_400Regular",
 		fontSize: 13,
+		lineHeight: 18,
 		color: colors.inkSoft,
+		marginTop: 4,
 	},
 	emptyWrap: {
 		padding: 14,
+	},
+	loadMoreWrap: {
+		paddingHorizontal: 12,
+		paddingBottom: 14,
+		alignItems: "center",
+	},
+	loadMoreBtn: {
+		borderRadius: 999,
+		borderWidth: 1,
+		borderColor: colors.border,
+		backgroundColor: colors.warmWhite,
+		paddingHorizontal: 14,
+		paddingVertical: 8,
+	},
+	loadMoreBtnPressed: {
+		backgroundColor: colors.border,
+	},
+	loadMoreText: {
+		fontFamily: "DMSans_500Medium",
+		fontSize: 13,
+		color: colors.sageDark,
+	},
+	bottomLine: {
+		marginTop: 8,
+		alignItems: "center",
+	},
+	bottomLink: {
+		fontFamily: "DMSans_500Medium",
+		fontSize: 14,
+		color: colors.sageDark,
 	},
 });

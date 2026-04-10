@@ -65,6 +65,8 @@ export function EditAnimalLogScreen({ navigation, route }: any) {
     () => parseNumericValue(numericValueRaw),
     [numericValueRaw],
   );
+  const normalizedNumericValue =
+    numericValueRaw.trim().length === 0 ? null : numericValue;
 
   if (isLogLoading) {
     return (
@@ -98,7 +100,7 @@ export function EditAnimalLogScreen({ navigation, route }: any) {
     type !== log.type ||
     title.trim() !== log.title ||
     normalizedBirthDate !== log.eventDate.slice(0, 10) ||
-    numericValue !== log.numericValue ||
+    normalizedNumericValue !== log.numericValue ||
     (unit.trim() || "") !== (log.unit ?? "") ||
     (description.trim() || "") !== (log.description ?? "");
 
@@ -107,7 +109,7 @@ export function EditAnimalLogScreen({ navigation, route }: any) {
     type !== null &&
     title.trim().length > 0 &&
     eventDate !== null &&
-    numericValue !== null &&
+    normalizedNumericValue !== undefined &&
     !isLoading;
 
   const onSubmit = async () => {
@@ -121,7 +123,8 @@ export function EditAnimalLogScreen({ navigation, route }: any) {
         type,
         title: title.trim(),
         eventDate: formatDateToIso(eventDate),
-        numericValue,
+        numericValue:
+          normalizedNumericValue === null ? undefined : normalizedNumericValue,
         unit: unit.trim() || undefined,
         description: description.trim() || undefined,
       }).unwrap();

@@ -6,7 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { Animal, AnimalStatus, Prisma, Role } from '@prisma/client';
+import {
+  Animal,
+  AnimalProductionType,
+  AnimalStatus,
+  Prisma,
+  Role,
+} from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAnimalDto } from './dto/create-animal.dto';
@@ -14,6 +20,9 @@ import { UpdateAnimalDto } from './dto/update-animal.dto';
 import { CreateAnimalLogDto } from './dto/create-animal-log.dto';
 import { UpdateAnimalLogDto } from './dto/update-animal-log.dto';
 import { QueryAnimalLogsDto } from './dto/query-animal-logs.dto';
+import { CreateAnimalProductionDto } from './dto/create-animal-production.dto';
+import { UpdateAnimalProductionDto } from './dto/update-animal-production.dto';
+import { QueryAnimalProductionsDto } from './dto/query-animal-productions.dto';
 
 type UserContext = {
   userId: string;
@@ -118,6 +127,11 @@ export class AnimalsService {
     }
 
     if (dto.subdivisionId !== undefined) {
+      if (user.role !== Role.OWNER) {
+        throw new ForbiddenException(
+          'Only owner can change animal subdivision',
+        );
+      }
       await this.validateSubdivision(dto.subdivisionId, user.farmId);
     }
 
@@ -275,6 +289,153 @@ export class AnimalsService {
     });
   }
 
+  async createProduction(
+    userId: string,
+    animalId: string,
+    dto: CreateAnimalProductionDto,
+  ) {
+    const user = await this.getUserContext(userId);
+    const animal = await this.getAnimalForFarmOrThrow(animalId, user.farmId);
+
+    this.ensureAnimalNotArchived(animal);
+
+    if (dto.subdivisionId) {
+      await this.validateSubdivision(dto.subdivisionId, user.farmId);
+    }
+
+    const normalizedUnit = this.resolveProductionUnitForCreate(
+      dto.metricType,
+      dto.unit,
+    );
+
+    return this.prisma.animalProduction.create({
+      data: {
+        animalId: animal.id,
+        farmId: user.farmId,
+        subdivisionId: dto.subdivisionId ?? animal.subdivisionId,
+        metricType: dto.metricType,
+        quantity: dto.quantity,
+        unit: normalizedUnit,
+        eventDate: new Date(dto.eventDate),
+        notes: dto.notes?.trim() || null,
+        createdById: user.userId,
+      },
+      include: {
+        subdivision: true,
+        createdBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            role: true,
+          },
+        },
+      },
+    });
+  }
+
+  async findProductions(
+    userId: string,
+    animalId: string,
+    query: QueryAnimalProductionsDto,
+  ) {
+    const user = await this.getUserContext(userId);
+    await this.getAnimalForFarmOrThrow(animalId, user.farmId);
+
+    return this.prisma.animalProduction.findMany({
+      where: {
+        animalId,
+        ...(query.metricType !== undefined
+          ? { metricType: query.metricType }
+          : {}),
+      },
+      include: {
+        subdivision: true,
+        createdBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            role: true,
+          },
+        },
+      },
+      orderBy: [{ eventDate: query.sortAsc ? 'asc' : 'desc' }, { createdAt: 'desc' }],
+    });
+  }
+
+  async findOneProduction(userId: string, productionId: string) {
+    const user = await this.getUserContext(userId);
+    return this.getProductionForFarmOrThrow(productionId, user.farmId);
+  }
+
+  async updateProduction(
+    userId: string,
+    productionId: string,
+    dto: UpdateAnimalProductionDto,
+  ) {
+    const user = await this.getUserContext(userId);
+    const production = await this.getProductionForFarmOrThrow(
+      productionId,
+      user.farmId,
+    );
+
+    this.ensureAnimalNotArchived(production.animal);
+
+    if (dto.subdivisionId !== undefined) {
+      await this.validateSubdivision(dto.subdivisionId, user.farmId);
+    }
+
+    const nextMetricType = dto.metricType ?? production.metricType;
+    const nextUnitInput = dto.unit ?? production.unit;
+    const normalizedUnit = this.resolveProductionUnitForUpdate(
+      nextMetricType,
+      nextUnitInput,
+    );
+
+    return this.prisma.animalProduction.update({
+      where: { id: productionId },
+      data: {
+        ...(dto.metricType !== undefined ? { metricType: dto.metricType } : {}),
+        ...(dto.quantity !== undefined ? { quantity: dto.quantity } : {}),
+        ...(dto.metricType !== undefined || dto.unit !== undefined
+          ? { unit: normalizedUnit }
+          : {}),
+        ...(dto.eventDate !== undefined
+          ? { eventDate: new Date(dto.eventDate) }
+          : {}),
+        ...(dto.subdivisionId !== undefined
+          ? { subdivisionId: dto.subdivisionId }
+          : {}),
+        ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
+      },
+      include: {
+        subdivision: true,
+        createdBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            role: true,
+          },
+        },
+      },
+    });
+  }
+
+  async removeProduction(userId: string, productionId: string) {
+    const user = await this.getUserContext(userId);
+
+    await this.getProductionForFarmOrThrow(productionId, user.farmId);
+
+    return this.prisma.animalProduction.delete({
+      where: { id: productionId },
+    });
+  }
+
   private async getUserContext(userId: string): Promise<UserContext> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -379,10 +540,100 @@ export class AnimalsService {
     return log;
   }
 
+  private async getProductionForFarmOrThrow(
+    productionId: string,
+    farmId: string,
+  ) {
+    const production = await this.prisma.animalProduction.findFirst({
+      where: {
+        id: productionId,
+        farmId,
+      },
+      include: {
+        animal: true,
+        subdivision: true,
+        createdBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            role: true,
+          },
+        },
+      },
+    });
+
+    if (!production) {
+      throw new NotFoundException('Animal production entry not found');
+    }
+
+    return production;
+  }
+
   private ensureAnimalNotArchived(animal: Animal) {
     if (animal.status === AnimalStatus.ARCHIVED) {
       throw new BadRequestException('Archived animal cannot be modified');
     }
+  }
+
+  private resolveProductionUnitForCreate(
+    metricType: AnimalProductionType,
+    unit: string,
+  ) {
+    const normalizedInput = unit.trim().toLowerCase();
+    const fixedUnit = this.getFixedUnit(metricType);
+
+    if (fixedUnit) {
+      if (normalizedInput !== fixedUnit) {
+        throw new BadRequestException(
+          `Invalid unit for ${metricType}. Use "${fixedUnit}" and convert value accordingly.`,
+        );
+      }
+
+      return fixedUnit;
+    }
+
+    return unit.trim();
+  }
+
+  private resolveProductionUnitForUpdate(
+    metricType: AnimalProductionType,
+    unit: string,
+  ) {
+    const normalizedInput = unit.trim().toLowerCase();
+    const fixedUnit = this.getFixedUnit(metricType);
+
+    if (fixedUnit) {
+      if (normalizedInput !== fixedUnit) {
+        throw new BadRequestException(
+          `Invalid unit for ${metricType}. Use "${fixedUnit}" and convert value accordingly.`,
+        );
+      }
+
+      return fixedUnit;
+    }
+
+    return unit.trim();
+  }
+
+  private getFixedUnit(metricType: AnimalProductionType) {
+    if (metricType === AnimalProductionType.MILK) {
+      return 'l';
+    }
+
+    if (metricType === AnimalProductionType.EGGS) {
+      return 'pcs';
+    }
+
+    if (
+      metricType === AnimalProductionType.MEAT ||
+      metricType === AnimalProductionType.WOOL
+    ) {
+      return 'kg';
+    }
+
+    return null;
   }
 
   private handleAnimalUniqueError(e: unknown): never {

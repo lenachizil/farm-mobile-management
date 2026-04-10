@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
@@ -8,8 +9,10 @@ import { AppButton } from "../../components/ui/AppButton";
 import { DateField } from "../../components/ui/DateField";
 import { SelectField } from "../../components/ui/SelectField";
 import { colors } from "../../theme/colors";
+import { useGetMeQuery } from "../../features/auth/authApi";
 import {
 	useGetCropByIdQuery,
+	useArchiveCropMutation,
 	useUpdateCropMutation,
 } from "../../features/crops/cropApi";
 import {
@@ -20,6 +23,7 @@ import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisi
 
 export function EditCropScreen({ navigation, route }: any) {
 	const { cropId } = route.params;
+	const { data: me } = useGetMeQuery();
 
 	const { data: crop, isLoading: isCropLoading, isError } = useGetCropByIdQuery(cropId);
 	const { data: subdivisions = [] } = useGetMySubdivisionsQuery(
@@ -28,6 +32,7 @@ export function EditCropScreen({ navigation, route }: any) {
 	);
 
 	const [updateCrop, { isLoading }] = useUpdateCropMutation();
+	const [archiveCrop, { isLoading: isArchiving }] = useArchiveCropMutation();
 
 	const [name, setName] = useState("");
 	const [variety, setVariety] = useState("");
@@ -136,6 +141,8 @@ export function EditCropScreen({ navigation, route }: any) {
 		unit.trim().length > 0 &&
 		!isLoading;
 
+	const canArchive = me?.role === "OWNER" && crop.status !== "ARCHIVED";
+
 	const onSubmit = async () => {
 		if (!canSubmit || !subdivisionId || !plantedAt) return;
 
@@ -177,6 +184,43 @@ export function EditCropScreen({ navigation, route }: any) {
 
 			Alert.alert("Eroare", message);
 		}
+	};
+
+	const onArchive = () => {
+		if (!canArchive || isArchiving) {
+			return;
+		}
+
+		Alert.alert("Arhivează cultura", "Cultura va fi scoasă din lista activă.", [
+			{ text: "Anulează", style: "cancel" },
+			{
+				text: isArchiving ? "Se arhivează..." : "Arhivează",
+				style: "destructive",
+				onPress: async () => {
+					try {
+						await archiveCrop(crop.id).unwrap();
+						Alert.alert("Succes", "Cultura a fost arhivată.", [
+							{
+								text: "OK",
+								onPress: () => navigation.navigate("CropsList"),
+							},
+						]);
+					} catch (error: any) {
+						let message = "Arhivarea culturii a eșuat.";
+
+						if (error?.data?.message) {
+							if (Array.isArray(error.data.message)) {
+								message = error.data.message.join("\n");
+							} else {
+								message = error.data.message;
+							}
+						}
+
+						Alert.alert("Eroare", message);
+					}
+				},
+			},
+		]);
 	};
 
 	return (
@@ -283,6 +327,23 @@ export function EditCropScreen({ navigation, route }: any) {
 					disabled={!canSubmit}
 				/>
 
+				{canArchive ? (
+					<Pressable
+						style={({ pressed }) => [
+							styles.archiveBtn,
+							pressed && !isArchiving && styles.archiveBtnPressed,
+							isArchiving && styles.archiveBtnDisabled,
+						]}
+						onPress={onArchive}
+						disabled={isArchiving}
+					>
+						<MaterialCommunityIcons name="archive-outline" size={16} color={colors.danger} />
+						<Text style={styles.archiveText}>
+							{isArchiving ? "Se arhivează..." : "Arhivează cultura"}
+						</Text>
+					</Pressable>
+				) : null}
+
 				<View style={styles.bottomLine}>
 					<Pressable onPress={() => navigation.goBack()}>
 						<Text style={styles.bottomLink}>Înapoi</Text>
@@ -323,5 +384,28 @@ const styles = StyleSheet.create({
 		fontFamily: "DMSans_600SemiBold",
 		fontSize: 13,
 		color: colors.sageDark,
+	},
+	archiveBtn: {
+		height: 50,
+		borderRadius: 16,
+		borderWidth: 1,
+		borderColor: "#E7B4B1",
+		backgroundColor: "#FFF4F3",
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 6,
+		marginTop: 4,
+	},
+	archiveBtnPressed: {
+		opacity: 0.86,
+	},
+	archiveBtnDisabled: {
+		opacity: 0.6,
+	},
+	archiveText: {
+		fontFamily: "DMSans_600SemiBold",
+		fontSize: 14,
+		color: colors.danger,
 	},
 });

@@ -48,6 +48,18 @@ export const RESOURCE_MOVEMENT_LABELS: Record<ResourceMovementType, string> = {
   ADJUSTMENT: "Ajustare",
 };
 
+export const RESOURCE_MOVEMENT_ICONS: Record<ResourceMovementType, string> = {
+  IN: "arrow-bottom-left",
+  OUT: "arrow-top-right",
+  ADJUSTMENT: "tune",
+};
+
+export const RESOURCE_MOVEMENT_ICON_COLORS: Record<ResourceMovementType, string> = {
+  IN: "#5E8E63",
+  OUT: "#C35A56",
+  ADJUSTMENT: "#B0823A",
+};
+
 export function formatStock(quantity: number) {
   const isInt = Number.isInteger(quantity);
   if (isInt) return String(quantity);

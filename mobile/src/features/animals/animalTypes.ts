@@ -16,8 +16,9 @@ export type AnimalLogType =
   | "PROCEDURE"
   | "VACCINATION"
   | "CHECKUP"
-  | "PRODUCTION"
   | "NOTE";
+
+export type AnimalProductionType = "MILK" | "EGGS" | "WOOL" | "MEAT" | "OTHER";
 
 export type SubdivisionResponse = {
   id: string;
@@ -75,6 +76,27 @@ export type AnimalLogDetailResponse = AnimalLogResponse & {
   animal: Omit<AnimalResponse, "subdivision">;
 };
 
+export type AnimalProductionResponse = {
+  id: string;
+  animalId: string;
+  farmId: string;
+  subdivisionId: string | null;
+  metricType: AnimalProductionType;
+  quantity: number;
+  unit: string;
+  eventDate: string;
+  notes: string | null;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+  subdivision: SubdivisionResponse | null;
+  createdBy: CreatedByUser;
+};
+
+export type AnimalProductionDetailResponse = AnimalProductionResponse & {
+  animal: AnimalResponse;
+};
+
 export type CreateAnimalRequest = {
   code: string;
   name?: string;
@@ -122,4 +144,28 @@ export type UpdateAnimalLogRequest = {
 
 export type QueryAnimalLogsParams = {
   type?: AnimalLogType;
+};
+
+export type QueryAnimalProductionsParams = {
+  metricType?: AnimalProductionType;
+  sortAsc?: boolean;
+};
+
+export type CreateAnimalProductionRequest = {
+  metricType: AnimalProductionType;
+  quantity: number;
+  unit: string;
+  eventDate: string;
+  subdivisionId?: string;
+  notes?: string;
+};
+
+export type UpdateAnimalProductionRequest = {
+  id: string;
+  metricType?: AnimalProductionType;
+  quantity?: number;
+  unit?: string;
+  eventDate?: string;
+  subdivisionId?: string;
+  notes?: string | null;
 };

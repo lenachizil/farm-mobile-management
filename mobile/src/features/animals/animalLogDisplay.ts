@@ -7,7 +7,6 @@ export const ANIMAL_LOG_TYPE_LABELS: Record<AnimalLogType, string> = {
   PROCEDURE: "Procedură",
   VACCINATION: "Vaccinare",
   CHECKUP: "Control",
-  PRODUCTION: "Producție",
   NOTE: "Notiță",
 };
 
@@ -19,7 +18,6 @@ export const ANIMAL_LOG_TYPE_ICONS: Record<
   PROCEDURE: "medical-bag",
   VACCINATION: "needle",
   CHECKUP: "clipboard-check-outline",
-  PRODUCTION: "chart-line",
   NOTE: "text-box-outline",
 };
 
@@ -32,7 +30,6 @@ export const ANIMAL_LOG_FILTER_OPTIONS: Array<{
   { label: "Medicație", value: "MEDICATION" },
   { label: "Proceduri", value: "PROCEDURE" },
   { label: "Controale", value: "CHECKUP" },
-  { label: "Producție", value: "PRODUCTION" },
   { label: "Notițe", value: "NOTE" },
 ];
 
@@ -44,7 +41,6 @@ export const ANIMAL_LOG_TYPE_OPTIONS: Array<{
   { id: "MEDICATION", label: ANIMAL_LOG_TYPE_LABELS.MEDICATION },
   { id: "PROCEDURE", label: ANIMAL_LOG_TYPE_LABELS.PROCEDURE },
   { id: "CHECKUP", label: ANIMAL_LOG_TYPE_LABELS.CHECKUP },
-  { id: "PRODUCTION", label: ANIMAL_LOG_TYPE_LABELS.PRODUCTION },
   { id: "NOTE", label: ANIMAL_LOG_TYPE_LABELS.NOTE },
 ];
 

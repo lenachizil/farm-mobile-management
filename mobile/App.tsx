@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { NavigationContainer } from "@react-navigation/native";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { useFonts } from "expo-font";
 import {
@@ -72,6 +73,11 @@ function AppBootstrap() {
 
 export default function App() {
   const navigationRef = useRef<any>(null);
+
+  useEffect(() => {
+    const cleanup = setupListeners(store.dispatch);
+    return cleanup;
+  }, []);
 
   const [loaded] = useFonts({
     DMSans_400Regular,

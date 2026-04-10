@@ -8,6 +8,11 @@ import type {
   CreateAnimalLogRequest,
   UpdateAnimalLogRequest,
   QueryAnimalLogsParams,
+  AnimalProductionResponse,
+  AnimalProductionDetailResponse,
+  CreateAnimalProductionRequest,
+  UpdateAnimalProductionRequest,
+  QueryAnimalProductionsParams,
 } from "./animalTypes";
 
 export const animalApi = baseApi.injectEndpoints({
@@ -114,6 +119,58 @@ export const animalApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Animal"],
     }),
+
+    createAnimalProduction: builder.mutation<
+      AnimalProductionResponse,
+      { animalId: string; data: CreateAnimalProductionRequest }
+    >({
+      query: ({ animalId, data }) => ({
+        url: `/animals/${animalId}/productions`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Animal", "AnimalProduction"],
+    }),
+
+    getAnimalProductions: builder.query<
+      AnimalProductionResponse[],
+      { animalId: string; params?: QueryAnimalProductionsParams }
+    >({
+      query: ({ animalId, params }) => ({
+        url: `/animals/${animalId}/productions`,
+        method: "GET",
+        params,
+      }),
+      providesTags: ["AnimalProduction"],
+    }),
+
+    getAnimalProductionById: builder.query<AnimalProductionDetailResponse, string>({
+      query: (productionId) => ({
+        url: `/animals/productions/${productionId}`,
+        method: "GET",
+      }),
+      providesTags: ["AnimalProduction"],
+    }),
+
+    updateAnimalProduction: builder.mutation<
+      AnimalProductionResponse,
+      UpdateAnimalProductionRequest
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/animals/productions/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Animal", "AnimalProduction"],
+    }),
+
+    deleteAnimalProduction: builder.mutation<void, string>({
+      query: (productionId) => ({
+        url: `/animals/productions/${productionId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Animal", "AnimalProduction"],
+    }),
   }),
 });
 
@@ -130,4 +187,9 @@ export const {
   useGetAnimalLogByIdQuery,
   useUpdateAnimalLogMutation,
   useDeleteAnimalLogMutation,
+  useCreateAnimalProductionMutation,
+  useGetAnimalProductionsQuery,
+  useGetAnimalProductionByIdQuery,
+  useUpdateAnimalProductionMutation,
+  useDeleteAnimalProductionMutation,
 } = animalApi;

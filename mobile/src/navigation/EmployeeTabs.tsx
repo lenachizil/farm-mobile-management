@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { NavigatorScreenParams } from "@react-navigation/native";
+import { NavigatorScreenParams, StackActions } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { HomeEmployeeScreen } from "../screens/app/HomeEmployeeScreen";
@@ -9,6 +9,7 @@ import { AnimalsStack } from "./stacks/AnimalsStack";
 import { ResourcesStack } from "./stacks/ResourcesStack";
 import type { ResourcesStackParamList } from "./stacks/ResourcesStack";
 import { TasksStack } from "./stacks/TasksStack";
+import type { TasksStackParamList } from "./stacks/TasksStack";
 import { ProfileStack } from "./stacks/ProfileStack";
 import type { ProfileStackParamList } from "./stacks/ProfileStack";
 import { colors } from "../theme/colors";
@@ -17,7 +18,7 @@ export type EmployeeTabsParamList = {
   Acasă: undefined;
   Animale: undefined;
   Resurse: NavigatorScreenParams<ResourcesStackParamList>;
-  Sarcini: undefined;
+  Sarcini: NavigatorScreenParams<TasksStackParamList>;
   Profil: NavigatorScreenParams<ProfileStackParamList>;
 };
 
@@ -86,14 +87,49 @@ export function EmployeeTabs() {
       <Tab.Screen name="Acasă" component={HomeEmployeeScreen} />
       <Tab.Screen name="Animale" component={AnimalsStack} />
       <Tab.Screen name="Resurse" component={ResourcesStack} />
-      <Tab.Screen name="Sarcini" component={TasksStack} />
+      <Tab.Screen
+        name="Sarcini"
+        component={TasksStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+
+            const tabRoute = navigation
+              .getState()
+              .routes.find((route: any) => route.name === "Sarcini") as any;
+
+            navigation.navigate("Sarcini", { screen: "TasksList" });
+
+            const nestedStateKey = tabRoute?.state?.key as string | undefined;
+            if (nestedStateKey) {
+              navigation.dispatch({
+                ...StackActions.popToTop(),
+                target: nestedStateKey,
+              });
+            }
+          },
+        })}
+      />
       <Tab.Screen
         name="Profil"
         component={ProfileStack}
         listeners={({ navigation }) => ({
           tabPress: (e) => {
             e.preventDefault();
+
+            const tabRoute = navigation
+              .getState()
+              .routes.find((route: any) => route.name === "Profil") as any;
+
             navigation.navigate("Profil", { screen: "Profile" });
+
+            const nestedStateKey = tabRoute?.state?.key as string | undefined;
+            if (nestedStateKey) {
+              navigation.dispatch({
+                ...StackActions.popToTop(),
+                target: nestedStateKey,
+              });
+            }
           },
         })}
       />

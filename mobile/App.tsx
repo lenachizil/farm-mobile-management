@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { useFonts } from "expo-font";
@@ -19,6 +19,7 @@ import { getAccessToken, removeAccessToken } from "./src/features/auth/authStora
 import { setCredentials, clearCredentials, setHydrated } from "./src/features/auth/authSlice";
 import { mapMeToAuthUser } from "./src/features/auth/authMappers";
 import { API_BASE_URL } from "./src/constants/config";
+import { NotificationsRuntime } from "./src/features/notifications/NotificationsRuntime";
 
 function AppBootstrap() {
   useEffect(() => {
@@ -70,6 +71,8 @@ function AppBootstrap() {
 }
 
 export default function App() {
+  const navigationRef = useRef<any>(null);
+
   const [loaded] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
@@ -83,7 +86,8 @@ export default function App() {
 
   return (
     <Provider store={store}>
-      <NavigationContainer>
+      <NavigationContainer ref={navigationRef}>
+        <NotificationsRuntime navigationRef={navigationRef} />
         <AppBootstrap />
       </NavigationContainer>
     </Provider>

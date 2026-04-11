@@ -15,7 +15,13 @@ const Stack = createNativeStackNavigator<TasksStackParamList>();
 
 export function TasksStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: "slide_from_right",
+        gestureEnabled: true,
+      }}
+    >
       <Stack.Screen name="TasksList" component={TasksListScreen} />
       <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} />
       <Stack.Screen name="TaskForm" component={TaskFormScreen} />

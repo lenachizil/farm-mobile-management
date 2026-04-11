@@ -12,6 +12,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
+import { SectionActionButton } from "../../components/ui/SectionActionButton";
+import { BackLink } from "../../components/ui/BackLink";
+import { LoadMoreButton } from "../../components/ui/LoadMoreButton";
 import {
   useGetAnimalByIdQuery,
   useGetAnimalLogsQuery,
@@ -310,24 +313,14 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
             <View style={styles.logsSectionHeader}>
               <Text style={styles.logsHeading}>ISTORIC</Text>
 
-              <Pressable
-                style={({ pressed }) => [
-                  styles.addButton,
-                  pressed && styles.addButtonPressed,
-                ]}
+              <SectionActionButton
+                style={styles.addButton}
                 onPress={() =>
                   navigation.navigate("CreateAnimalLog", {
                     animalId: animal.id,
                   })
                 }
-              >
-                <MaterialCommunityIcons
-                  name="plus"
-                  size={15}
-                  color={colors.sageDark}
-                />
-                <Text style={styles.addButtonText}>Adaugă</Text>
-              </Pressable>
+              />
             </View>
 
             <ScrollView
@@ -390,15 +383,10 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
                 ))}
 
               {!logsLoading && logs.length > visibleLogCount ? (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.loadMoreBtn,
-                    pressed && styles.loadMoreBtnPressed,
-                  ]}
+                <LoadMoreButton
+                  style={styles.loadMoreBtn}
                   onPress={() => setVisibleLogCount((count) => count + 5)}
-                >
-                  <Text style={styles.loadMoreText}>Vezi mai mult</Text>
-                </Pressable>
+                />
               ) : null}
             </View>
           </View>
@@ -407,24 +395,14 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
             <View style={styles.logsSectionHeader}>
               <Text style={styles.logsHeading}>PRODUCȚIE</Text>
 
-              <Pressable
-                style={({ pressed }) => [
-                  styles.addButton,
-                  pressed && styles.addButtonPressed,
-                ]}
+              <SectionActionButton
+                style={styles.addButton}
                 onPress={() =>
                   navigation.navigate("CreateAnimalProduction", {
                     animalId: animal.id,
                   })
                 }
-              >
-                <MaterialCommunityIcons
-                  name="plus"
-                  size={15}
-                  color={colors.sageDark}
-                />
-                <Text style={styles.addButtonText}>Adaugă</Text>
-              </Pressable>
+              />
             </View>
 
             <View style={styles.logsPanel}>
@@ -456,17 +434,10 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
                 ))}
 
               {!productionsLoading && productions.length > visibleProductionCount ? (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.loadMoreBtn,
-                    pressed && styles.loadMoreBtnPressed,
-                  ]}
-                  onPress={() =>
-                    setVisibleProductionCount((count) => count + 5)
-                  }
-                >
-                  <Text style={styles.loadMoreText}>Vezi mai mult</Text>
-                </Pressable>
+                <LoadMoreButton
+                  style={styles.loadMoreBtn}
+                  onPress={() => setVisibleProductionCount((count) => count + 5)}
+                />
               ) : null}
             </View>
           </View>
@@ -488,11 +459,7 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
             <Text style={styles.editBtnText}>Editează animalul</Text>
           </Pressable>
 
-          <View style={styles.bottomLine}>
-            <Pressable onPress={() => navigation.goBack()}>
-              <Text style={styles.bottomLink}>Înapoi</Text>
-            </Pressable>
-          </View>
+          <BackLink onPress={() => navigation.goBack()} containerStyle={styles.bottomLine} />
         </View>
       </ScrollView>
     </Screen>
@@ -704,24 +671,7 @@ const styles = StyleSheet.create({
   },
 
   addButton: {
-    height: 34,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.warmWhite,
-  },
-  addButtonPressed: {
-    backgroundColor: colors.border,
-  },
-  addButtonText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 13,
-    color: colors.sageDark,
+    alignSelf: "flex-start",
   },
 
   filterScroll: {
@@ -809,20 +759,7 @@ const styles = StyleSheet.create({
   loadMoreBtn: {
     marginTop: 8,
     alignSelf: "center",
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: colors.warmWhite,
-  },
-  loadMoreBtnPressed: {
-    backgroundColor: colors.border,
-  },
-  loadMoreText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 13,
-    color: colors.sageDark,
   },
 
   editBtn: {
@@ -848,11 +785,6 @@ const styles = StyleSheet.create({
 
   bottomLine: {
     marginTop: 18,
-    alignItems: "center",
-  },
-  bottomLink: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 14,
-    color: colors.sageDark,
+    alignSelf: "stretch",
   },
 });

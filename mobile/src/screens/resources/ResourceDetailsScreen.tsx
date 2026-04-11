@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
+import { BackLink } from "../../components/ui/BackLink";
+import { LoadMoreButton } from "../../components/ui/LoadMoreButton";
 import { colors } from "../../theme/colors";
 import { useGetMeQuery } from "../../features/auth/authApi";
 import {
@@ -210,24 +212,15 @@ export function ResourceDetailsScreen({ navigation, route }: any) {
 
           {movements.length > visibleMovementCount ? (
             <View style={styles.loadMoreWrap}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.loadMoreBtn,
-                  pressed && styles.loadMoreBtnPressed,
-                ]}
+              <LoadMoreButton
+                style={styles.loadMoreBtn}
                 onPress={() => setVisibleMovementCount((count) => count + 5)}
-              >
-                <Text style={styles.loadMoreText}>Vezi mai mult</Text>
-              </Pressable>
+              />
             </View>
           ) : null}
         </View>
 
-        <View style={styles.bottomLine}>
-          <Pressable onPress={() => navigation.goBack()}>
-            <Text style={styles.bottomLink}>Înapoi</Text>
-          </Pressable>
-        </View>
+        <BackLink onPress={() => navigation.goBack()} containerStyle={styles.bottomLine} />
       </ScrollView>
     </Screen>
   );
@@ -437,28 +430,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   loadMoreBtn: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.warmWhite,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  loadMoreBtnPressed: {
-    backgroundColor: colors.border,
-  },
-  loadMoreText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 13,
-    color: colors.sageDark,
   },
   bottomLine: {
     marginTop: 8,
-    alignItems: "center",
-  },
-  bottomLink: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 14,
-    color: colors.sageDark,
+    alignSelf: "stretch",
   },
 });

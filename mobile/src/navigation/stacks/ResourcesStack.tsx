@@ -40,7 +40,13 @@ const Stack = createNativeStackNavigator<ResourcesStackParamList>();
 
 export function ResourcesStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: "slide_from_right",
+        gestureEnabled: true,
+      }}
+    >
       <Stack.Screen name="ResourcesHub" component={ResourcesHubScreen} />
       <Stack.Screen name="ResourcesList" component={ResourcesListScreen} />
       <Stack.Screen name="ResourceDetails" component={ResourceDetailsScreen} />

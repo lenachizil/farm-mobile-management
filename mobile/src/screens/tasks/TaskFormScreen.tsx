@@ -209,7 +209,7 @@ export function TaskFormScreen({ navigation, route }: any) {
           value={dueDate}
           onChange={setDueDate}
           placeholder="Fără termen"
-          maximumDate={new Date(2100, 0, 1)}
+          maxYear={2100}
         />
 
         {dueDate ? (

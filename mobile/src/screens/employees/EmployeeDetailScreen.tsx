@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -10,7 +10,11 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
+import { LoadMoreButton } from "../../components/ui/LoadMoreButton";
+import { useGetMeQuery } from "../../features/auth/authApi";
 import { useGetEmployeeByIdQuery } from "../../features/employees/employeeApi";
+import { useGetTasksQuery } from "../../features/tasks/taskApi";
+import { formatTaskDate, TASK_STATUS_LABELS } from "../../features/tasks/taskDisplay";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -32,12 +36,21 @@ function formatDate(dateString: string) {
 
 export function EmployeeDetailScreen({ navigation, route }: any) {
   const { employeeId } = route.params;
+  const { data: me } = useGetMeQuery();
+  const [visibleTaskCount, setVisibleTaskCount] = useState(5);
 
   const {
     data: employee,
     isLoading,
     isError,
   } = useGetEmployeeByIdQuery(employeeId);
+
+  const isOwner = me?.role === "OWNER";
+  const { data: tasks = [], isLoading: isTasksLoading } = useGetTasksQuery(
+    { assignedToId: employeeId },
+    { skip: !isOwner },
+  );
+  const visibleTasks = tasks.slice(0, visibleTaskCount);
 
   if (isLoading) {
     return (
@@ -174,6 +187,56 @@ export function EmployeeDetailScreen({ navigation, route }: any) {
             />
             <Text style={styles.addTaskBtnText}>Adaugă sarcină pentru angajat</Text>
           </Pressable>
+        ) : null}
+
+        {isOwner ? (
+          <View style={styles.tasksSection}>
+            <Text style={styles.tasksTitle}>Sarcinile lui</Text>
+
+            <View style={styles.card}>
+              {isTasksLoading ? (
+                <View style={styles.emptyWrap}>
+                  <Text style={styles.loadingText}>Se încarcă sarcinile...</Text>
+                </View>
+              ) : null}
+
+              {!isTasksLoading &&
+                visibleTasks.map((task, index) => (
+                  <React.Fragment key={task.id}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.taskRow,
+                        pressed && styles.taskRowPressed,
+                      ]}
+                      onPress={() => navigation.navigate("TaskDetails", { taskId: task.id })}
+                    >
+                      <View style={styles.taskContent}>
+                        <Text style={styles.taskTitle}>{task.title}</Text>
+                        <Text style={styles.taskMeta}>
+                          {TASK_STATUS_LABELS[task.status]} · {formatTaskDate(task.dueDate)}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    {index < visibleTasks.length - 1 && <View style={styles.divider} />}
+                  </React.Fragment>
+                ))}
+
+              {!isTasksLoading && tasks.length > visibleTaskCount ? (
+                <View style={styles.loadMoreWrap}>
+                  <LoadMoreButton
+                    style={styles.loadMoreBtn}
+                    onPress={() => setVisibleTaskCount((count) => count + 5)}
+                  />
+                </View>
+              ) : null}
+
+              {!isTasksLoading && tasks.length === 0 ? (
+                <View style={styles.emptyWrap}>
+                  <Text style={styles.loadingText}>Nu are sarcini atribuite.</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
         ) : null}
 
         <View style={styles.bottomLine}>
@@ -337,6 +400,50 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 15,
     color: colors.sageDark,
+  },
+
+  tasksSection: {
+    gap: 8,
+  },
+  tasksTitle: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 12,
+    letterSpacing: 1,
+    color: colors.inkPale,
+    textTransform: "uppercase",
+    paddingHorizontal: 2,
+  },
+  taskRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  taskRowPressed: {
+    backgroundColor: colors.cream,
+  },
+  taskContent: {
+    gap: 2,
+  },
+  taskTitle: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 14,
+    color: colors.ink,
+  },
+  taskMeta: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    color: colors.inkSoft,
+  },
+  emptyWrap: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  loadMoreWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    alignItems: "center",
+  },
+  loadMoreBtn: {
+    paddingHorizontal: 14,
   },
 
   bottomLine: {

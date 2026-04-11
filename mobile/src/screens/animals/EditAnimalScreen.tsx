@@ -13,6 +13,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
 import { AppButton } from "../../components/ui/AppButton";
+import { ArchiveActionButton } from "../../components/ui/ArchiveActionButton";
 import { AppInput } from "../../components/ui/AppInput";
 import { DateField } from "../../components/ui/DateField";
 import { SelectField } from "../../components/ui/SelectField";
@@ -503,19 +504,14 @@ export function EditAnimalScreen({ navigation, route }: any) {
         />
 
         {me?.role === "OWNER" ? (
-          <Pressable
-            style={({ pressed }) => [
-              styles.archiveBtn,
-              pressed && canArchive && styles.archiveBtnPressed,
-              !canArchive && styles.archiveBtnDisabled,
-            ]}
+          <ArchiveActionButton
+            style={styles.archiveBtn}
             onPress={onArchive}
+            isLoading={isArchiving}
             disabled={!canArchive}
-          >
-            <Text style={styles.archiveBtnText}>
-              {isArchiving ? "Se arhivează..." : "Arhivează animalul"}
-            </Text>
-          </Pressable>
+            label="Arhivează animalul"
+            showIcon={false}
+          />
         ) : null}
 
         <View style={styles.bottomLine}>
@@ -675,24 +671,6 @@ const styles = StyleSheet.create({
 
   archiveBtn: {
     marginTop: -4,
-    height: 50,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E7B4B1",
-    backgroundColor: "#FFF4F3",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  archiveBtnPressed: {
-    opacity: 0.86,
-  },
-  archiveBtnDisabled: {
-    opacity: 0.55,
-  },
-  archiveBtnText: {
-    fontFamily: "DMSans_600SemiBold",
-    fontSize: 14,
-    color: colors.danger,
   },
 
   bottomLine: {

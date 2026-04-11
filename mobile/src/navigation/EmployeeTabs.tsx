@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { HomeEmployeeScreen } from "../screens/app/HomeEmployeeScreen";
 import { AnimalsStack } from "./stacks/AnimalsStack";
+import type { AnimalsStackParamList } from "./stacks/AnimalsStack";
 import { ResourcesStack } from "./stacks/ResourcesStack";
 import type { ResourcesStackParamList } from "./stacks/ResourcesStack";
 import { TasksStack } from "./stacks/TasksStack";
@@ -16,7 +17,7 @@ import { colors } from "../theme/colors";
 
 export type EmployeeTabsParamList = {
   Acasă: undefined;
-  Animale: undefined;
+  Animale: NavigatorScreenParams<AnimalsStackParamList>;
   Resurse: NavigatorScreenParams<ResourcesStackParamList>;
   Sarcini: NavigatorScreenParams<TasksStackParamList>;
   Profil: NavigatorScreenParams<ProfileStackParamList>;
@@ -87,35 +88,27 @@ export function EmployeeTabs() {
       <Tab.Screen name="Acasă" component={HomeEmployeeScreen} />
       <Tab.Screen name="Animale" component={AnimalsStack} />
       <Tab.Screen name="Resurse" component={ResourcesStack} />
-      <Tab.Screen
-        name="Sarcini"
-        component={TasksStack}
-        listeners={({ navigation }) => ({
-          tabPress: (e) => {
-            e.preventDefault();
-
-            const tabRoute = navigation
-              .getState()
-              .routes.find((route: any) => route.name === "Sarcini") as any;
-
-            navigation.navigate("Sarcini", { screen: "TasksList" });
-
-            const nestedStateKey = tabRoute?.state?.key as string | undefined;
-            if (nestedStateKey) {
-              navigation.dispatch({
-                ...StackActions.popToTop(),
-                target: nestedStateKey,
-              });
-            }
-          },
-        })}
-      />
+      <Tab.Screen name="Sarcini" component={TasksStack} />
       <Tab.Screen
         name="Profil"
         component={ProfileStack}
         listeners={({ navigation }) => ({
           tabPress: (e) => {
             e.preventDefault();
+            const state = navigation.getState();
+            const tabRoute = state.routes.find((route: any) => route.name === "Profil") as any;
+            const nestedState = tabRoute?.state as { key?: string; index?: number } | undefined;
+
+            navigation.navigate("Profil" as never);
+
+            if (nestedState?.key && typeof nestedState.index === "number" && nestedState.index > 0) {
+              navigation.dispatch({
+                ...StackActions.popToTop(),
+                target: nestedState.key,
+              });
+              return;
+            }
+
             navigation.navigate("Profil", { screen: "Profile" });
           },
         })}

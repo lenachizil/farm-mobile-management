@@ -43,6 +43,21 @@ export const CROP_LOG_TYPE_OPTIONS = Object.entries(CROP_LOG_TYPE_LABEL).map(
   }),
 );
 
+export const CROP_LOG_FILTER_OPTIONS: Array<{
+  label: string;
+  value?: CropLogType;
+}> = [
+  { label: "Toate" },
+  { label: CROP_LOG_TYPE_LABEL.PLANTING, value: "PLANTING" },
+  { label: CROP_LOG_TYPE_LABEL.IRRIGATION, value: "IRRIGATION" },
+  { label: CROP_LOG_TYPE_LABEL.FERTILIZATION, value: "FERTILIZATION" },
+  { label: CROP_LOG_TYPE_LABEL.SPRAYING, value: "SPRAYING" },
+  { label: CROP_LOG_TYPE_LABEL.INSPECTION, value: "INSPECTION" },
+  { label: CROP_LOG_TYPE_LABEL.HARVEST_NOTE, value: "HARVEST_NOTE" },
+  { label: CROP_LOG_TYPE_LABEL.NOTE, value: "NOTE" },
+  { label: CROP_LOG_TYPE_LABEL.OTHER, value: "OTHER" },
+];
+
 export function formatDate(value?: string | null): string {
   if (!value) return "—";
 

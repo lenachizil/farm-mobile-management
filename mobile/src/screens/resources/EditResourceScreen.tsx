@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
 import { FormScreen } from "../../components/layout/FormScreen";
 import { AppInput } from "../../components/ui/AppInput";
 import { AppButton } from "../../components/ui/AppButton";
+import { ArchiveActionButton } from "../../components/ui/ArchiveActionButton";
 import { SelectField } from "../../components/ui/SelectField";
 import { colors } from "../../theme/colors";
 import { useGetMeQuery } from "../../features/auth/authApi";
@@ -257,24 +257,12 @@ export function EditResourceScreen({ navigation, route }: any) {
         />
 
         {canArchive ? (
-          <Pressable
-            style={({ pressed }) => [
-              styles.archiveBtn,
-              pressed && !isArchiving && styles.archiveBtnPressed,
-              isArchiving && styles.archiveBtnDisabled,
-            ]}
+          <ArchiveActionButton
+            style={styles.archiveBtn}
             onPress={onArchive}
-            disabled={isArchiving}
-          >
-            <MaterialCommunityIcons
-              name="archive-outline"
-              size={16}
-              color={colors.danger}
-            />
-            <Text style={styles.archiveText}>
-              {isArchiving ? "Se arhivează..." : "Arhivează resursa"}
-            </Text>
-          </Pressable>
+            isLoading={isArchiving}
+            label="Arhivează resursa"
+          />
         ) : null}
 
         <View style={styles.bottomLine}>
@@ -319,26 +307,6 @@ const styles = StyleSheet.create({
     color: colors.sageDark,
   },
   archiveBtn: {
-    height: 50,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E7B4B1",
-    backgroundColor: "#FFF4F3",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
     marginTop: 4,
-  },
-  archiveBtnPressed: {
-    opacity: 0.86,
-  },
-  archiveBtnDisabled: {
-    opacity: 0.6,
-  },
-  archiveText: {
-    fontFamily: "DMSans_600SemiBold",
-    fontSize: 14,
-    color: colors.danger,
   },
 });

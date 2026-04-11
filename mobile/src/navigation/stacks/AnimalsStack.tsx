@@ -33,7 +33,13 @@ const Stack = createNativeStackNavigator<AnimalsStackParamList>();
 
 export function AnimalsStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: "slide_from_right",
+        gestureEnabled: true,
+      }}
+    >
       <Stack.Screen name="AnimalsList" component={AnimalsListScreen} />
       <Stack.Screen name="AnimalDetails" component={AnimalDetailsScreen} />
       <Stack.Screen

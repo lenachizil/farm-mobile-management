@@ -3,6 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/layout/Screen";
+import { BackLink } from "../../components/ui/BackLink";
+import { LoadMoreButton } from "../../components/ui/LoadMoreButton";
+import { SectionActionButton } from "../../components/ui/SectionActionButton";
 import { colors } from "../../theme/colors";
 import {
 	useGetCropByIdQuery,
@@ -10,11 +13,13 @@ import {
 	useGetHarvestEntriesQuery,
 } from "../../features/crops/cropApi";
 import {
+	CROP_LOG_FILTER_OPTIONS,
 	CROP_LOG_TYPE_ICONS,
 	CROP_LOG_TYPE_LABEL,
 	CROP_STATUS_LABEL,
 	formatDate,
 } from "../../features/crops/cropDisplay";
+import type { CropLogType } from "../../features/crops/cropTypes";
 
 function formatQuantity(value: number) {
 	return value.toLocaleString("ro-RO", { maximumFractionDigits: 2 });
@@ -31,12 +36,13 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 export function CropDetailScreen({ navigation, route }: any) {
 	const { cropId } = route.params;
+	const [filterType, setFilterType] = useState<CropLogType | undefined>();
 	const [visibleLogCount, setVisibleLogCount] = useState(5);
 	const [visibleEntryCount, setVisibleEntryCount] = useState(5);
 
 	const { data: crop, isLoading } = useGetCropByIdQuery(cropId);
 	const { data: logs = [] } = useGetCropLogsQuery(
-		{ cropId },
+		{ cropId, params: filterType ? { type: filterType } : undefined },
 		{ refetchOnMountOrArgChange: true },
 	);
 	const { data: entries = [] } = useGetHarvestEntriesQuery(
@@ -151,17 +157,42 @@ export function CropDetailScreen({ navigation, route }: any) {
 
 				<View style={styles.sectionHeader}>
 					<Text style={styles.sectionTitle}>ISTORIC</Text>
-					<Pressable
-						style={({ pressed }) => [
-							styles.sectionActionBtn,
-							pressed && styles.sectionActionBtnPressed,
-						]}
-						onPress={() => navigation.navigate("CreateCropLog", { cropId })}
-					>
-						<MaterialCommunityIcons name="plus" size={15} color={colors.sageDark} />
-						<Text style={styles.sectionActionText}>Adaugă</Text>
-					</Pressable>
+					<SectionActionButton onPress={() => navigation.navigate("CreateCropLog", { cropId })} />
 				</View>
+
+				<ScrollView
+					horizontal
+					showsHorizontalScrollIndicator={false}
+					contentContainerStyle={styles.filterScroll}
+				>
+					{CROP_LOG_FILTER_OPTIONS.map((item) => {
+						const isActive =
+							item.value === filterType || (!item.value && !filterType);
+
+						return (
+							<Pressable
+								key={item.label}
+								style={[
+									styles.filterBtn,
+									isActive && styles.filterBtnActive,
+								]}
+								onPress={() => {
+									setFilterType(item.value);
+									setVisibleLogCount(5);
+								}}
+							>
+								<Text
+									style={[
+										styles.filterText,
+										isActive && styles.filterTextActive,
+									]}
+								>
+									{item.label}
+								</Text>
+							</Pressable>
+						);
+					})}
+				</ScrollView>
 
 				<View style={styles.logsPanel}>
 					{visibleLogs.map((log, index) => (
@@ -201,34 +232,25 @@ export function CropDetailScreen({ navigation, route }: any) {
 
 					{logs.length === 0 && (
 						<View style={styles.emptyWrap}>
-							<Text style={styles.emptyText}>Nu există loguri pentru această cultură.</Text>
+							<Text style={styles.emptyText}>
+								Nu există înregistrări pentru filtrul selectat.
+							</Text>
 						</View>
 					)}
 
 					{logs.length > visibleLogCount ? (
 						<View style={styles.loadMoreWrap}>
-							<Pressable
-								style={({ pressed }) => [styles.loadMoreBtn, pressed && styles.loadMoreBtnPressed]}
+							<LoadMoreButton
+								style={styles.loadMoreBtn}
 								onPress={() => setVisibleLogCount((count) => count + 5)}
-							>
-								<Text style={styles.loadMoreText}>Vezi mai mult</Text>
-							</Pressable>
+							/>
 						</View>
 					) : null}
 				</View>
 
 				<View style={styles.sectionHeader}>
 					<Text style={styles.sectionTitle}>RECOLTE</Text>
-					<Pressable
-						style={({ pressed }) => [
-							styles.sectionActionBtn,
-							pressed && styles.sectionActionBtnPressed,
-						]}
-						onPress={() => navigation.navigate("CreateHarvestEntry", { cropId })}
-					>
-						<MaterialCommunityIcons name="plus" size={15} color={colors.sageDark} />
-						<Text style={styles.sectionActionText}>Adaugă</Text>
-					</Pressable>
+					<SectionActionButton onPress={() => navigation.navigate("CreateHarvestEntry", { cropId })} />
 				</View>
 
 				<View style={styles.logsPanel}>
@@ -280,21 +302,15 @@ export function CropDetailScreen({ navigation, route }: any) {
 
 					{entries.length > visibleEntryCount ? (
 						<View style={styles.loadMoreWrap}>
-							<Pressable
-								style={({ pressed }) => [styles.loadMoreBtn, pressed && styles.loadMoreBtnPressed]}
+							<LoadMoreButton
+								style={styles.loadMoreBtn}
 								onPress={() => setVisibleEntryCount((count) => count + 5)}
-							>
-								<Text style={styles.loadMoreText}>Vezi mai mult</Text>
-							</Pressable>
+							/>
 						</View>
 					) : null}
 				</View>
 
-				<View style={styles.bottomLine}>
-					<Pressable onPress={() => navigation.goBack()}>
-						<Text style={styles.bottomLink}>Înapoi</Text>
-					</Pressable>
-				</View>
+				<BackLink onPress={() => navigation.goBack()} containerStyle={styles.bottomLine} />
 			</ScrollView>
 		</Screen>
 	);
@@ -467,29 +483,33 @@ const styles = StyleSheet.create({
 		letterSpacing: 1.2,
 		color: colors.inkPale,
 	},
-	sectionActionBtn: {
-		height: 34,
-		borderRadius: 999,
-		borderWidth: 1,
-		borderColor: colors.border,
-		backgroundColor: colors.warmWhite,
-		paddingHorizontal: 12,
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 4,
-	},
-	sectionActionBtnPressed: {
-		backgroundColor: colors.border,
-	},
-	sectionActionText: {
-		fontFamily: "DMSans_500Medium",
-		fontSize: 13,
-		color: colors.sageDark,
-	},
-
 	logsPanel: {
 		backgroundColor: colors.cream,
+	},
+	filterScroll: {
+		gap: 8,
+		paddingTop: 10,
+		paddingBottom: 12,
+	},
+	filterBtn: {
+		paddingHorizontal: 14,
+		paddingVertical: 7,
+		borderRadius: 999,
+		backgroundColor: colors.warmWhite,
+		borderWidth: 1,
+		borderColor: colors.border,
+	},
+	filterBtnActive: {
+		backgroundColor: colors.sageDark,
+		borderColor: colors.sageDark,
+	},
+	filterText: {
+		fontFamily: "DMSans_500Medium",
+		fontSize: 13,
+		color: colors.inkSoft,
+	},
+	filterTextActive: {
+		color: colors.warmWhite,
 	},
 	logRow: {
 		flexDirection: "row",
@@ -546,28 +566,10 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 	},
 	loadMoreBtn: {
-		borderRadius: 999,
-		borderWidth: 1,
-		borderColor: colors.border,
-		backgroundColor: colors.warmWhite,
 		paddingHorizontal: 14,
-		paddingVertical: 8,
-	},
-	loadMoreBtnPressed: {
-		backgroundColor: colors.border,
-	},
-	loadMoreText: {
-		fontFamily: "DMSans_500Medium",
-		fontSize: 13,
-		color: colors.sageDark,
 	},
 	bottomLine: {
 		marginTop: 8,
-		alignItems: "center",
-	},
-	bottomLink: {
-		fontFamily: "DMSans_500Medium",
-		fontSize: 14,
-		color: colors.sageDark,
+		alignSelf: "stretch",
 	},
 });

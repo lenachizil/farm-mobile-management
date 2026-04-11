@@ -1,23 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Calendar } from "react-native-calendars";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme/colors";
-import { AppInput } from "./AppInput";
-
-function toISO(d: Date) {
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-function formatDDMMYYYY(d: Date | null) {
-  if (!d) return "";
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const yyyy = d.getFullYear();
-  return `${dd}.${mm}.${yyyy}`;
-}
 
 const MONTHS_RO = [
   "Ianuarie",
@@ -34,6 +17,81 @@ const MONTHS_RO = [
   "Decembrie",
 ];
 
+function getDaysInMonth(year: number, month1To12: number) {
+  return new Date(year, month1To12, 0).getDate();
+}
+
+function clampToMaximumDate(date: Date, maximumDate?: Date) {
+  if (!maximumDate) return date;
+  if (date <= maximumDate) return date;
+  return new Date(
+    maximumDate.getFullYear(),
+    maximumDate.getMonth(),
+    maximumDate.getDate(),
+  );
+}
+
+type DropdownOption = {
+  id: string;
+  label: string;
+};
+
+type PartDropdownProps = {
+  label: string;
+  valueLabel: string;
+  options: DropdownOption[];
+  onSelect: (id: string) => void;
+};
+
+function PartDropdown({ label, valueLabel, options, onSelect }: PartDropdownProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <View style={styles.dropdownWrap}>
+        <Text style={styles.partLabel}>{label}</Text>
+        <Pressable
+          style={({ pressed }) => [
+            styles.dropdownBtn,
+            pressed && styles.dropdownBtnPressed,
+          ]}
+          onPress={() => setOpen(true)}
+        >
+          <Text style={styles.dropdownValue}>{valueLabel}</Text>
+          <Text style={styles.chevron}>v</Text>
+        </Pressable>
+      </View>
+
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
+
+        <View style={styles.sheet}>
+          <Text style={styles.title}>{label}</Text>
+
+          <ScrollView style={styles.optionsList} showsVerticalScrollIndicator={false}>
+            {options.map((option) => (
+              <Pressable
+                key={option.id}
+                style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
+                onPress={() => {
+                  onSelect(option.id);
+                  setOpen(false);
+                }}
+              >
+                <Text style={styles.optionText}>{option.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          <Pressable onPress={() => setOpen(false)} style={styles.closeBtn}>
+            <Text style={styles.closeText}>Închide</Text>
+          </Pressable>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
 type Props = {
   label: string;
   value: Date | null;
@@ -48,186 +106,153 @@ export function DateField({
   label,
   value,
   onChange,
-  placeholder,
   maximumDate,
   minYear = 1950,
   maxYear,
 }: Props) {
-  const [open, setOpen] = useState(false);
-
   const today = new Date();
   const finalMaxYear = maxYear ?? today.getFullYear();
 
-  const initial = value ?? new Date(2000, 0, 1);
-  const [year, setYear] = useState<number>(initial.getFullYear());
-  const [month, setMonth] = useState<number>(initial.getMonth()); // 0-11
+  const fallback = new Date();
+  const currentYear = value?.getFullYear() ?? fallback.getFullYear();
+  const currentMonth = (value?.getMonth() ?? fallback.getMonth()) + 1;
+  const currentDay = value?.getDate() ?? fallback.getDate();
 
-  const currentMonthISO = useMemo(() => {
-    const mm = String(month + 1).padStart(2, "0");
-    return `${year}-${mm}-01`;
-  }, [year, month]);
+  const yearOptions = useMemo<DropdownOption[]>(() => {
+    const options: DropdownOption[] = [];
+    for (let y = finalMaxYear; y >= minYear; y -= 1) {
+      options.push({ id: String(y), label: String(y) });
+    }
+    return options;
+  }, [finalMaxYear, minYear]);
 
-  const marked = useMemo(() => {
-    if (!value) return {};
-    return { [toISO(value)]: { selected: true, selectedColor: colors.sage } };
-  }, [value]);
+  const monthOptions = useMemo<DropdownOption[]>(() => {
+    const maxMonth =
+      maximumDate && currentYear === maximumDate.getFullYear()
+        ? maximumDate.getMonth() + 1
+        : 12;
 
-  const canGoNextMonth = useMemo(() => {
-    if (!maximumDate) return true;
-    const next = new Date(year, month + 1, 1);
-    return (
-      next <= new Date(maximumDate.getFullYear(), maximumDate.getMonth(), 1)
+    return Array.from({ length: maxMonth }, (_, i) => ({
+      id: String(i + 1),
+      label: MONTHS_RO[i],
+    }));
+  }, [currentYear, maximumDate]);
+
+  const dayOptions = useMemo<DropdownOption[]>(() => {
+    const maxDayByMonth = getDaysInMonth(currentYear, currentMonth);
+    const maxDay =
+      maximumDate &&
+      currentYear === maximumDate.getFullYear() &&
+      currentMonth === maximumDate.getMonth() + 1
+        ? Math.min(maxDayByMonth, maximumDate.getDate())
+        : maxDayByMonth;
+
+    return Array.from({ length: maxDay }, (_, i) => {
+      const day = i + 1;
+      return {
+        id: String(day),
+        label: String(day).padStart(2, "0"),
+      };
+    });
+  }, [currentMonth, currentYear, maximumDate]);
+
+  function updateDatePart(parts: { year?: number; month?: number; day?: number }) {
+    const nextYear = parts.year ?? currentYear;
+    const nextMonth = parts.month ?? currentMonth;
+    const desiredDay = parts.day ?? currentDay;
+    const safeDay = Math.min(desiredDay, getDaysInMonth(nextYear, nextMonth));
+
+    const nextDate = clampToMaximumDate(
+      new Date(nextYear, nextMonth - 1, safeDay),
+      maximumDate,
     );
-  }, [year, month, maximumDate]);
 
-  const canGoPrevMonth = useMemo(() => {
-    const prev = new Date(year, month - 1, 1);
-    return prev.getFullYear() >= minYear;
-  }, [year, month, minYear]);
-
-  function goMonth(delta: number) {
-    const next = new Date(year, month + delta, 1);
-    const nextYear = next.getFullYear();
-    const nextMonth = next.getMonth();
-
-    if (nextYear < minYear || nextYear > finalMaxYear) return;
-    if (
-      maximumDate &&
-      next > new Date(maximumDate.getFullYear(), maximumDate.getMonth(), 1)
-    ) {
-      return;
-    }
-
-    setYear(nextYear);
-    setMonth(nextMonth);
-  }
-
-  function changeYear(delta: number) {
-    const nextYear = year + delta;
-    if (nextYear < minYear || nextYear > finalMaxYear) return;
-
-    if (
-      maximumDate &&
-      new Date(nextYear, month, 1) >
-        new Date(maximumDate.getFullYear(), maximumDate.getMonth(), 1)
-    ) {
-      return;
-    }
-
-    setYear(nextYear);
+    onChange(nextDate);
   }
 
   return (
-    <>
-      <Pressable
-        onPress={() => {
-          const d = value ?? new Date(2000, 0, 1);
-          setYear(d.getFullYear());
-          setMonth(d.getMonth());
-          setOpen(true);
-        }}
-      >
-        <AppInput
-          label={label}
-          value={formatDDMMYYYY(value)}
-          placeholder={placeholder ?? "Selectează data"}
-          editable={false}
-          pointerEvents="none"
+    <View style={styles.container}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+
+      <View style={styles.row}>
+        <PartDropdown
+          label="Zi"
+          valueLabel={String(currentDay).padStart(2, "0")}
+          options={dayOptions}
+          onSelect={(id) => updateDatePart({ day: Number(id) })}
         />
-      </Pressable>
 
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
+        <PartDropdown
+          label="Lună"
+          valueLabel={MONTHS_RO[currentMonth - 1]}
+          options={monthOptions}
+          onSelect={(id) => updateDatePart({ month: Number(id) })}
+        />
 
-        <View style={styles.sheet}>
-          <Text style={styles.title}>{label}</Text>
-
-          <View style={styles.controlsRow}>
-            <View style={styles.monthRow}>
-              <Pressable
-                onPress={() => goMonth(-1)}
-                disabled={!canGoPrevMonth}
-                style={[
-                  styles.navBtn,
-                  !canGoPrevMonth && styles.navBtnDisabled,
-                ]}
-              >
-                <Text style={styles.navBtnText}>{"‹"}</Text>
-              </Pressable>
-              <Text style={styles.monthText}>{MONTHS_RO[month]}</Text>
-              <Pressable
-                onPress={() => goMonth(1)}
-                disabled={!canGoNextMonth}
-                style={[
-                  styles.navBtn,
-                  !canGoNextMonth && styles.navBtnDisabled,
-                ]}
-              >
-                <Text style={styles.navBtnText}>{"›"}</Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.yearRow}>
-              <Pressable onPress={() => changeYear(-1)} style={styles.navBtn}>
-                <Text style={styles.navBtnText}>−</Text>
-              </Pressable>
-              <Text style={styles.yearText}>{year}</Text>
-              <Pressable onPress={() => changeYear(1)} style={styles.navBtn}>
-                <Text style={styles.navBtnText}>+</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <Calendar
-            key={currentMonthISO}
-            current={currentMonthISO}
-            markedDates={marked}
-            maxDate={maximumDate ? toISO(maximumDate) : undefined}
-            hideArrows
-            hideExtraDays={false}
-            hideDayNames={false}
-            renderHeader={() => null}
-            onDayPress={(day) => {
-              const [y, m, d] = day.dateString.split("-").map(Number);
-              onChange(new Date(y, m - 1, d));
-              setOpen(false);
-            }}
-            theme={{
-              backgroundColor: colors.warmWhite,
-              calendarBackground: colors.warmWhite,
-              textSectionTitleColor: colors.muted,
-              dayTextColor: colors.ink,
-              monthTextColor: colors.ink,
-              selectedDayTextColor: "#fff",
-              todayTextColor: colors.sageDark,
-              textDayFontFamily: "DMSans_400Regular",
-              textMonthFontFamily: "DMSans_600SemiBold",
-              textDayHeaderFontFamily: "DMSans_500Medium",
-            }}
-          />
-
-          <Pressable onPress={() => setOpen(false)} style={styles.closeBtn}>
-            <Text style={styles.closeText}>Închide</Text>
-          </Pressable>
-        </View>
-      </Modal>
-    </>
+        <PartDropdown
+          label="An"
+          valueLabel={String(currentYear)}
+          options={yearOptions}
+          onSelect={(id) => updateDatePart({ year: Number(id) })}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    gap: 6,
+  },
+  fieldLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: colors.inkSoft,
+  },
+  row: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  dropdownWrap: {
+    flex: 1,
+    gap: 6,
+  },
+  partLabel: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 12,
+    color: colors.inkPale,
+  },
+  dropdownBtn: {
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.warmWhite,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  dropdownBtnPressed: {
+    backgroundColor: colors.cream,
+  },
+  dropdownValue: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 14,
+    color: colors.ink,
+  },
+  chevron: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 12,
+    color: colors.sageDark,
+  },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.35)",
   },
   sheet: {
     marginHorizontal: 16,
-    marginTop: 110,
+    marginTop: 120,
     backgroundColor: colors.warmWhite,
     borderRadius: 18,
     borderWidth: 1.5,
@@ -240,47 +265,21 @@ const styles = StyleSheet.create({
     color: colors.ink,
     marginBottom: 10,
   },
-
-  controlsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 10,
-    marginBottom: 10,
+  optionsList: {
+    maxHeight: 280,
   },
-  monthRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  yearRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-
-  navBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+  option: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  optionPressed: {
     backgroundColor: colors.cream,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  navBtnDisabled: { opacity: 0.4 },
-  navBtnText: {
-    fontFamily: "DMSans_600SemiBold",
-    fontSize: 18,
-    color: colors.sageDark,
-    lineHeight: 18,
-  },
-
-  monthText: {
-    fontFamily: "DMSans_600SemiBold",
+  optionText: {
+    fontFamily: "DMSans_500Medium",
     fontSize: 14,
     color: colors.ink,
-    minWidth: 90,
-    textAlign: "center",
-  },
-  yearText: {
-    fontFamily: "DMSans_600SemiBold",
-    fontSize: 14,
-    color: colors.ink,
-    minWidth: 46,
-    textAlign: "center",
   },
 
   closeBtn: {

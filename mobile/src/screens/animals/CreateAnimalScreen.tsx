@@ -225,15 +225,14 @@ export function CreateAnimalScreen({ navigation }: any) {
               placeholder="Selectează sexul"
             />
           </View>
-          <View style={styles.col}>
-            <DateField
-              label="Data nașterii *"
-              value={birthDate}
-              onChange={setBirthDate}
-              maximumDate={new Date()}
-            />
-          </View>
         </View>
+
+        <DateField
+          label="Data nașterii *"
+          value={birthDate}
+          onChange={setBirthDate}
+          maximumDate={new Date()}
+        />
 
         {isEmployee ? (
           <AppInput

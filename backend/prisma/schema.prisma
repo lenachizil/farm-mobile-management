@@ -266,6 +266,8 @@ model AnimalProduction {
 
   @@index([animalId])
   @@index([farmId])
+  @@index([farmId, eventDate])
+  @@index([animalId, eventDate])
   @@index([subdivisionId])
   @@index([metricType])
   @@index([eventDate])
@@ -314,6 +316,7 @@ model ResourceStockMovement {
   performedBy User         @relation("ResourceMovementPerformedBy", fields: [performedById], references: [id])
 
   @@index([resourceId])
+  @@index([resourceId, createdAt])
   @@index([subdivisionId])
   @@index([performedById])
   @@index([type])
@@ -349,6 +352,7 @@ model Crop {
   @@unique([farmId, subdivisionId, name, seasonYear])
   @@index([farmId])
   @@index([subdivisionId])
+  @@index([farmId, subdivisionId, seasonYear])
   @@index([seasonYear])
   @@index([status])
   @@index([isActive])
@@ -369,6 +373,7 @@ model HarvestEntry {
   createdBy User @relation("HarvestEntryCreatedBy", fields: [createdById], references: [id])
 
   @@index([cropId])
+  @@index([cropId, harvestDate])
   @@index([createdById])
   @@index([harvestDate])
 }

@@ -12,6 +12,7 @@ import { ResourcesModule } from './resources/resources.module';
 import { CropsModule } from './crops/crops.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { TasksModule } from './tasks/tasks.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { TasksModule } from './tasks/tasks.module';
     CropsModule,
     NotificationsModule,
     TasksModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

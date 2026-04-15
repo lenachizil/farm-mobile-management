@@ -135,6 +135,23 @@ export function FarmOverviewScreen({ navigation }: any) {
               color={colors.inkPale}
             />
           </Pressable>
+
+          <View style={styles.divider} />
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.linkRow,
+              pressed && styles.linkRowPressed,
+            ]}
+            onPress={() => navigation.navigate("Reports")}
+          >
+            <Text style={styles.linkRowText}>Rapoarte și analiză</Text>
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={18}
+              color={colors.inkPale}
+            />
+          </Pressable>
         </View>
       </ScrollView>
     </Screen>

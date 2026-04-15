@@ -98,12 +98,7 @@ export function HomeOwnerScreen({ navigation }: any) {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + 28 },
-          ]}
-        >
+        <View style={[styles.header, { paddingTop: insets.top + 28 }]}>
           <View style={styles.headerTopRow}>
             <View>
               <Text style={styles.greeting}>Salut,</Text>
@@ -185,7 +180,7 @@ export function HomeOwnerScreen({ navigation }: any) {
             icon="chart-bar"
             title="Rapoarte"
             subtitle="Analiză & export"
-            onPress={() => {}}
+            onPress={() => navigation.navigate("Fermă", { screen: "Reports" })}
           />
         </View>
 
@@ -196,7 +191,9 @@ export function HomeOwnerScreen({ navigation }: any) {
             icon="clipboard-check-outline"
             title="Sarcini"
             subtitle="Urmărește și creează taskuri"
-            onPress={() => navigation.navigate("Fermă", { screen: "TasksList" })}
+            onPress={() =>
+              navigation.navigate("Fermă", { screen: "TasksList" })
+            }
           />
           <QuickAccessCard
             icon="cow"
@@ -216,7 +213,9 @@ export function HomeOwnerScreen({ navigation }: any) {
             icon="sprout"
             title="Culturi"
             subtitle="Loturi și recoltări"
-            onPress={() => navigation.navigate("Resurse", { screen: "CropsList" })}
+            onPress={() =>
+              navigation.navigate("Resurse", { screen: "CropsList" })
+            }
           />
         </View>
       </ScrollView>

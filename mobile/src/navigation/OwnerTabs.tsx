@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { NavigatorScreenParams, StackActions } from "@react-navigation/native";
+import { CommonActions, NavigatorScreenParams } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { HomeOwnerScreen } from "../screens/app/HomeOwnerScreen";
@@ -62,6 +62,47 @@ function TabIcon({
   );
 }
 
+function resetTabToRoot(
+  navigation: any,
+  tabName: string,
+  rootScreen: string,
+) {
+  const state = navigation.getState();
+  const currentTabName = state.routes[state.index]?.name;
+  const tabRoute = state.routes.find((route: any) => route.name === tabName);
+  const nestedState = tabRoute?.state as
+    | { key?: string; index?: number; routes?: Array<{ name: string }> }
+    | undefined;
+  const activeNestedRouteName =
+    nestedState?.routes?.[nestedState.index ?? 0]?.name;
+
+  const isAlreadyOnRoot =
+    currentTabName === tabName &&
+    activeNestedRouteName === rootScreen;
+
+  if (isAlreadyOnRoot) {
+    return;
+  }
+
+  if (nestedState?.key) {
+    navigation.dispatch({
+      ...CommonActions.reset({
+        index: 0,
+        routes: [{ name: rootScreen }],
+      }),
+      target: nestedState.key,
+    });
+  }
+
+  navigation.dispatch(
+    CommonActions.navigate({
+      name: tabName,
+      params: { screen: rootScreen },
+      merge: false,
+    } as any),
+  );
+}
+
 export function OwnerTabs() {
   return (
     <Tab.Navigator
@@ -86,30 +127,43 @@ export function OwnerTabs() {
       })}
     >
       <Tab.Screen name="Acasă" component={HomeOwnerScreen} />
-      <Tab.Screen name="Animale" component={AnimalsStack} />
-      <Tab.Screen name="Resurse" component={ResourcesStack} />
-      <Tab.Screen name="Fermă" component={FarmStack} />
+      <Tab.Screen
+        name="Animale"
+        component={AnimalsStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            resetTabToRoot(navigation, "Animale", "AnimalsList");
+          },
+        })}
+      />
+      <Tab.Screen
+        name="Resurse"
+        component={ResourcesStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            resetTabToRoot(navigation, "Resurse", "ResourcesHub");
+          },
+        })}
+      />
+      <Tab.Screen
+        name="Fermă"
+        component={FarmStack}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            resetTabToRoot(navigation, "Fermă", "FarmOverview");
+          },
+        })}
+      />
       <Tab.Screen
         name="Profil"
         component={ProfileStack}
         listeners={({ navigation }) => ({
           tabPress: (e) => {
             e.preventDefault();
-            const state = navigation.getState();
-            const tabRoute = state.routes.find((route: any) => route.name === "Profil") as any;
-            const nestedState = tabRoute?.state as { key?: string; index?: number } | undefined;
-
-            navigation.navigate("Profil");
-
-            if (nestedState?.key && typeof nestedState.index === "number" && nestedState.index > 0) {
-              navigation.dispatch({
-                ...StackActions.popToTop(),
-                target: nestedState.key,
-              });
-              return;
-            }
-
-            navigation.navigate("Profil", { screen: "Profile" });
+            resetTabToRoot(navigation, "Profil", "Profile");
           },
         })}
       />

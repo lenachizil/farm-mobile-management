@@ -11,6 +11,7 @@ import { EmployeesListScreen } from "../../screens/employees/EmployeesListScreen
 import { CreateEmployeeScreen } from "../../screens/employees/CreateEmployeeScreen";
 import { EditEmployeeScreen } from "../../screens/employees/EditEmployeeScreen";
 import { EmployeeDetailScreen } from "../../screens/employees/EmployeeDetailScreen";
+import { ReportsScreen } from "../../screens/reports/ReportsScreen";
 import { TasksListScreen } from "../../screens/tasks/TasksListScreen";
 import { TaskDetailsScreen } from "../../screens/tasks/TaskDetailsScreen";
 import { TaskFormScreen } from "../../screens/tasks/TaskFormScreen";
@@ -28,6 +29,8 @@ export type FarmStackParamList = {
   EmployeeDetail: { employeeId: string };
   CreateEmployee: undefined;
   EditEmployee: { employeeId: string };
+
+  Reports: undefined;
 
   TasksList: undefined;
   TaskDetails: { taskId: string };
@@ -49,14 +52,22 @@ export function FarmStack() {
       <Stack.Screen name="EditFarm" component={EditFarmScreen} />
 
       <Stack.Screen name="Subdivisions" component={SubdivisionsListScreen} />
-      <Stack.Screen name="CreateSubdivision" component={CreateSubdivisionScreen} />
+      <Stack.Screen
+        name="CreateSubdivision"
+        component={CreateSubdivisionScreen}
+      />
       <Stack.Screen name="EditSubdivision" component={EditSubdivisionScreen} />
-      <Stack.Screen name="SubdivisionDetail" component={SubdivisionDetailScreen} />
+      <Stack.Screen
+        name="SubdivisionDetail"
+        component={SubdivisionDetailScreen}
+      />
 
       <Stack.Screen name="Employees" component={EmployeesListScreen} />
       <Stack.Screen name="EmployeeDetail" component={EmployeeDetailScreen} />
       <Stack.Screen name="CreateEmployee" component={CreateEmployeeScreen} />
       <Stack.Screen name="EditEmployee" component={EditEmployeeScreen} />
+
+      <Stack.Screen name="Reports" component={ReportsScreen} />
 
       <Stack.Screen name="TasksList" component={TasksListScreen} />
       <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} />

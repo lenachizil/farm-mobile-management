@@ -77,14 +77,55 @@ export class ReportsService {
       };
     });
 
-    const totalQuantity = items.reduce(
-      (acc, item) => acc + item.totalQuantity,
-      0,
-    );
+    const totalsByUnitMap = new Map<
+      string,
+      { unit: string; totalQuantity: number; totalEntries: number }
+    >();
+
+    for (const item of items) {
+      const unit = item.unit ?? 'fara unitate';
+      const current = totalsByUnitMap.get(unit);
+
+      if (!current) {
+        totalsByUnitMap.set(unit, {
+          unit,
+          totalQuantity: item.totalQuantity,
+          totalEntries: item.entriesCount,
+        });
+        continue;
+      }
+
+      current.totalQuantity += item.totalQuantity;
+      current.totalEntries += item.entriesCount;
+    }
+
     const totalEntries = items.reduce(
       (acc, item) => acc + item.entriesCount,
       0,
     );
+
+    const rawEntries = await this.prisma.harvestEntry.findMany({
+      where,
+      orderBy: { harvestDate: 'desc' },
+      select: {
+        id: true,
+        cropId: true,
+        quantity: true,
+        harvestDate: true,
+        notes: true,
+        crop: {
+          select: {
+            id: true,
+            name: true,
+            variety: true,
+            unit: true,
+            subdivision: {
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
+    });
 
     return {
       period,
@@ -92,10 +133,11 @@ export class ReportsService {
         cropId: query.cropId ?? null,
       },
       totals: {
-        totalQuantity,
         totalEntries,
       },
+      totalsByUnit: Array.from(totalsByUnitMap.values()),
       items,
+      rawEntries,
     };
   }
 
@@ -190,6 +232,31 @@ export class ReportsService {
       current.totalQuantity += item.totalQuantity;
     }
 
+    const rawEntries = await this.prisma.animalProduction.findMany({
+      where,
+      orderBy: { eventDate: 'desc' },
+      select: {
+        id: true,
+        animalId: true,
+        metricType: true,
+        quantity: true,
+        unit: true,
+        eventDate: true,
+        notes: true,
+        animal: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            species: true,
+            subdivision: {
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
+    });
+
     return {
       period,
       filters: {
@@ -199,6 +266,7 @@ export class ReportsService {
       },
       totalsByMetric: Array.from(totalsByMetricKey.values()),
       items,
+      rawEntries,
     };
   }
 
@@ -268,27 +336,89 @@ export class ReportsService {
     const totalsByType = Object.values(ResourceMovementType).map((type) => {
       const typeItems = items.filter((item) => item.movementType === type);
 
+      const totalsByUnitMap = new Map<
+        string,
+        { unit: string; totalQuantity: number; totalEntries: number }
+      >();
+
+      for (const item of typeItems) {
+        const unit = item.unit ?? 'fără unitate';
+        const current = totalsByUnitMap.get(unit);
+
+        if (!current) {
+          totalsByUnitMap.set(unit, {
+            unit,
+            totalQuantity: item.totalQuantity,
+            totalEntries: item.entriesCount,
+          });
+          continue;
+        }
+
+        current.totalQuantity += item.totalQuantity;
+        current.totalEntries += item.entriesCount;
+      }
+
       return {
         type,
-        totalQuantity: typeItems.reduce(
-          (acc, item) => acc + item.totalQuantity,
-          0,
-        ),
         totalEntries: typeItems.reduce(
           (acc, item) => acc + item.entriesCount,
           0,
         ),
+        totalsByUnit: Array.from(totalsByUnitMap.values()),
       };
     });
 
-    const totalQuantity = items.reduce(
-      (acc, item) => acc + item.totalQuantity,
-      0,
-    );
     const totalEntries = items.reduce(
       (acc, item) => acc + item.entriesCount,
       0,
     );
+
+    const totalsByUnitMap = new Map<
+      string,
+      { unit: string; totalQuantity: number; totalEntries: number }
+    >();
+
+    for (const item of items) {
+      const unit = item.unit ?? 'fără unitate';
+      const current = totalsByUnitMap.get(unit);
+
+      if (!current) {
+        totalsByUnitMap.set(unit, {
+          unit,
+          totalQuantity: item.totalQuantity,
+          totalEntries: item.entriesCount,
+        });
+        continue;
+      }
+
+      current.totalQuantity += item.totalQuantity;
+      current.totalEntries += item.entriesCount;
+    }
+
+    const rawEntries = await this.prisma.resourceStockMovement.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        resourceId: true,
+        type: true,
+        quantity: true,
+        createdAt: true,
+        reason: true,
+        notes: true,
+        resource: {
+          select: {
+            id: true,
+            name: true,
+            category: true,
+            unit: true,
+            subdivision: {
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
+    });
 
     return {
       period,
@@ -297,11 +427,12 @@ export class ReportsService {
         movementType: query.movementType ?? null,
       },
       totals: {
-        totalQuantity,
         totalEntries,
       },
+      totalsByUnit: Array.from(totalsByUnitMap.values()),
       totalsByType,
       items,
+      rawEntries,
     };
   }
 

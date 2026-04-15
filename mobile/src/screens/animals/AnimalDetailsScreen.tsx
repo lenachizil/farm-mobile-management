@@ -204,9 +204,7 @@ export function AnimalDetailsScreen({ navigation, route }: any) {
           <Text style={styles.loadingText}>
             Animalul nu a putut fi încărcat.
           </Text>
-          <Pressable onPress={() => navigation.goBack()}>
-            <Text style={styles.bottomLink}>Înapoi</Text>
-          </Pressable>
+          <BackLink onPress={() => navigation.goBack()} />
         </View>
       </Screen>
     );

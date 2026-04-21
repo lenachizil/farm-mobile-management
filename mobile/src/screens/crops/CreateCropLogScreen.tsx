@@ -24,6 +24,12 @@ import {
 	formatDateToIso,
 } from "../../features/crops/cropDisplay";
 import type { CropLogType } from "../../features/crops/cropTypes";
+import { useOfflineSync } from "../../features/sync/OfflineSyncProvider";
+import {
+	createClientOperationId,
+	enqueueOfflineOperation,
+	isLikelyNetworkError,
+} from "../../features/sync/offlineSync";
 
 function parseNumericValue(raw: string): number | null | undefined {
 	const trimmed = raw.trim();
@@ -44,6 +50,7 @@ export function CreateCropLogScreen({ navigation, route }: any) {
 		isError,
 	} = useGetCropByIdQuery(cropId);
 	const [createCropLog, { isLoading }] = useCreateCropLogMutation();
+	const { isOnline, refreshPendingCount } = useOfflineSync();
 
 	const [type, setType] = useState<CropLogType | null>(null);
 	const [title, setTitle] = useState("");
@@ -93,20 +100,55 @@ export function CreateCropLogScreen({ navigation, route }: any) {
 		numericValue !== undefined &&
 		!isLoading;
 
+	const queueCropLog = async (payload: {
+		type: CropLogType;
+		title: string;
+		eventDate: string;
+		numericValue?: number;
+		unit?: string;
+		description?: string;
+		clientOperationId: string;
+	}) => {
+		await enqueueOfflineOperation({
+			operationType: "crop_log_create",
+			endpoint: `/crops/${cropId}/logs`,
+			method: "POST",
+			payload,
+			clientOperationId: payload.clientOperationId,
+		});
+		await refreshPendingCount();
+
+		Alert.alert("Salvat offline", "Logul a fost salvat local si va fi sincronizat la reconectare.", [
+			{
+				text: "OK",
+				onPress: () => navigation.goBack(),
+			},
+		]);
+	};
+
 	const onSubmit = async () => {
 		if (!canSubmit || !type || !eventDate) return;
+
+		const clientOperationId = createClientOperationId();
+		const payload = {
+			type,
+			title: title.trim(),
+			eventDate: formatDateToIso(eventDate),
+			numericValue: numericValue === null ? undefined : numericValue,
+			unit: unit.trim() || undefined,
+			description: description.trim() || undefined,
+			clientOperationId,
+		};
+
+		if (!isOnline) {
+			await queueCropLog(payload);
+			return;
+		}
 
 		try {
 			await createCropLog({
 				cropId,
-				data: {
-					type,
-					title: title.trim(),
-					eventDate: formatDateToIso(eventDate),
-					numericValue: numericValue === null ? undefined : numericValue,
-					unit: unit.trim() || undefined,
-					description: description.trim() || undefined,
-				},
+				data: payload,
 			}).unwrap();
 
 			Alert.alert("Succes", "Logul a fost creat.", [
@@ -116,6 +158,11 @@ export function CreateCropLogScreen({ navigation, route }: any) {
 				},
 			]);
 		} catch (error: any) {
+			if (isLikelyNetworkError(error)) {
+				await queueCropLog(payload);
+				return;
+			}
+
 			let message = "Crearea logului a eșuat.";
 
 			if (error?.data?.message) {

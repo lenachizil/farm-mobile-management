@@ -17,11 +17,18 @@ import {
 } from "../../features/animals/animalProductionDisplay";
 import type { AnimalProductionType } from "../../features/animals/animalTypes";
 import { colors } from "../../theme/colors";
+import { useOfflineSync } from "../../features/sync/OfflineSyncProvider";
+import {
+  createClientOperationId,
+  enqueueOfflineOperation,
+  isLikelyNetworkError,
+} from "../../features/sync/offlineSync";
 
 export function CreateAnimalProductionScreen({ navigation, route }: any) {
   const { animalId } = route.params;
   const { data: animal, isLoading: isAnimalLoading, isError } = useGetAnimalByIdQuery(animalId);
   const [createAnimalProduction, { isLoading }] = useCreateAnimalProductionMutation();
+  const { isOnline, refreshPendingCount } = useOfflineSync();
 
   const [metricType, setMetricType] = useState<AnimalProductionType | null>(null);
   const [quantityRaw, setQuantityRaw] = useState("");
@@ -76,21 +83,55 @@ export function CreateAnimalProductionScreen({ navigation, route }: any) {
     (isFixedUnit ? unit.trim() === fixedUnit : unit.trim().length > 0) &&
     !isLoading;
 
+  const queueProduction = async (payload: {
+    metricType: AnimalProductionType;
+    quantity: number;
+    unit: string;
+    eventDate: string;
+    notes?: string;
+    clientOperationId: string;
+  }) => {
+    await enqueueOfflineOperation({
+      operationType: "animal_production_create",
+      endpoint: `/animals/${animalId}/productions`,
+      method: "POST",
+      payload,
+      clientOperationId: payload.clientOperationId,
+    });
+    await refreshPendingCount();
+
+    Alert.alert("Salvat offline", "Productia a fost salvata local si va fi sincronizata la reconectare.", [
+      {
+        text: "OK",
+        onPress: () => navigation.goBack(),
+      },
+    ]);
+  };
+
   const onSubmit = async () => {
     if (!canSubmit || !metricType || !eventDate || quantity === undefined) {
+      return;
+    }
+
+    const clientOperationId = createClientOperationId();
+    const payload = {
+      metricType,
+      quantity,
+      unit: unit.trim(),
+      eventDate: formatDateToIso(eventDate),
+      notes: notes.trim() || undefined,
+      clientOperationId,
+    };
+
+    if (!isOnline) {
+      await queueProduction(payload);
       return;
     }
 
     try {
       const created = await createAnimalProduction({
         animalId,
-        data: {
-          metricType,
-          quantity,
-          unit: unit.trim(),
-          eventDate: formatDateToIso(eventDate),
-          notes: notes.trim() || undefined,
-        },
+        data: payload,
       }).unwrap();
 
       Alert.alert("Succes", "Producția a fost creată.", [
@@ -103,6 +144,11 @@ export function CreateAnimalProductionScreen({ navigation, route }: any) {
         },
       ]);
     } catch (error: any) {
+      if (isLikelyNetworkError(error)) {
+        await queueProduction(payload);
+        return;
+      }
+
       const message = extractErrorMessage(error, "Crearea producției a eșuat.");
       Alert.alert("Eroare", message);
     }

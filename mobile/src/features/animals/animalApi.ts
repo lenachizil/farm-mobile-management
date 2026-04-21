@@ -1,4 +1,8 @@
 import { baseApi } from "../../api/baseApi";
+import {
+  getEntityCache,
+  setEntityCache,
+} from "../sync/entityCache";
 import type {
   AnimalResponse,
   CreateAnimalRequest,
@@ -15,6 +19,12 @@ import type {
   QueryAnimalProductionsParams,
 } from "./animalTypes";
 
+const ANIMALS_LIST_CACHE_KEY = "animals:list:mine";
+
+function getAnimalDetailCacheKey(id: string): string {
+  return `animals:detail:${id}`;
+}
+
 export const animalApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     createAnimal: builder.mutation<AnimalResponse, CreateAnimalRequest>({
@@ -27,10 +37,30 @@ export const animalApi = baseApi.injectEndpoints({
     }),
 
     getMyAnimals: builder.query<AnimalResponse[], void>({
-      query: () => ({
-        url: "/animals",
-        method: "GET",
-      }),
+      queryFn: async (_arg, _api, _extraOptions, baseQuery) => {
+        const result = await baseQuery({
+          url: "/animals",
+          method: "GET",
+        });
+
+        if ("data" in result && result.data) {
+          const data = result.data as AnimalResponse[];
+          await setEntityCache(ANIMALS_LIST_CACHE_KEY, data);
+          return { data };
+        }
+
+        const cached = await getEntityCache<AnimalResponse[]>(ANIMALS_LIST_CACHE_KEY);
+        if (cached) {
+          return { data: cached };
+        }
+
+        return {
+          error:
+            "error" in result
+              ? (result.error as any)
+              : ({ status: "FETCH_ERROR", error: "Could not load animals" } as any),
+        };
+      },
       providesTags: ["Animal"],
     }),
 
@@ -44,10 +74,31 @@ export const animalApi = baseApi.injectEndpoints({
     }),
 
     getAnimalById: builder.query<AnimalResponse, string>({
-      query: (id) => ({
-        url: `/animals/${id}`,
-        method: "GET",
-      }),
+      queryFn: async (id, _api, _extraOptions, baseQuery) => {
+        const result = await baseQuery({
+          url: `/animals/${id}`,
+          method: "GET",
+        });
+        const cacheKey = getAnimalDetailCacheKey(id);
+
+        if ("data" in result && result.data) {
+          const data = result.data as AnimalResponse;
+          await setEntityCache(cacheKey, data);
+          return { data };
+        }
+
+        const cached = await getEntityCache<AnimalResponse>(cacheKey);
+        if (cached) {
+          return { data: cached };
+        }
+
+        return {
+          error:
+            "error" in result
+              ? (result.error as any)
+              : ({ status: "FETCH_ERROR", error: "Could not load animal detail" } as any),
+        };
+      },
       providesTags: ["Animal"],
     }),
 

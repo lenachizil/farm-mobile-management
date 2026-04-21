@@ -189,9 +189,34 @@ export class AnimalsService {
 
     this.ensureAnimalNotArchived(animal);
 
+    if (dto.clientOperationId) {
+      const existingLog = await this.prisma.animalLog.findFirst({
+        where: {
+          animalId: animal.id,
+          clientOperationId: dto.clientOperationId,
+        },
+        include: {
+          createdBy: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              role: true,
+            },
+          },
+        },
+      });
+
+      if (existingLog) {
+        return existingLog;
+      }
+    }
+
     return this.prisma.animalLog.create({
       data: {
         animalId: animal.id,
+        clientOperationId: dto.clientOperationId ?? null,
         type: dto.type,
         title: dto.title.trim(),
         description: dto.description?.trim() || null,
@@ -308,10 +333,36 @@ export class AnimalsService {
       dto.unit,
     );
 
+    if (dto.clientOperationId) {
+      const existingProduction = await this.prisma.animalProduction.findFirst({
+        where: {
+          animalId: animal.id,
+          clientOperationId: dto.clientOperationId,
+        },
+        include: {
+          subdivision: true,
+          createdBy: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              role: true,
+            },
+          },
+        },
+      });
+
+      if (existingProduction) {
+        return existingProduction;
+      }
+    }
+
     return this.prisma.animalProduction.create({
       data: {
         animalId: animal.id,
         farmId: user.farmId,
+        clientOperationId: dto.clientOperationId ?? null,
         subdivisionId: dto.subdivisionId ?? animal.subdivisionId,
         metricType: dto.metricType,
         quantity: dto.quantity,

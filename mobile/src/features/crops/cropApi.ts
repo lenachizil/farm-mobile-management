@@ -1,4 +1,9 @@
 import { baseApi } from "../../api/baseApi";
+import {
+  getEntityCache,
+  serializeCacheParams,
+  setEntityCache,
+} from "../sync/entityCache";
 import type {
   CropDetails,
   CropLog,
@@ -15,14 +20,49 @@ import type {
   UpdateHarvestEntryPayload,
 } from "./cropTypes";
 
+function getCropsListCacheKey(params?: QueryCropsParams): string {
+  return `crops:list:${serializeCacheParams(params)}`;
+}
+
+function getCropDetailCacheKey(cropId: string): string {
+  return `crops:detail:${cropId}`;
+}
+
 export const cropApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getCrops: builder.query<CropSummary[], QueryCropsParams | void>({
-      query: (params) => ({
-        url: "/crops",
-        method: "GET",
-        params: params ? { ...params } : undefined,
-      }),
+      queryFn: async (params, _api, _extraOptions, baseQuery) => {
+        const normalizedParams = (params ?? undefined) as
+          | QueryCropsParams
+          | undefined;
+
+        const request = {
+          url: "/crops",
+          method: "GET",
+          params: normalizedParams ? { ...normalizedParams } : undefined,
+        } as const;
+
+        const result = await baseQuery(request);
+        const cacheKey = getCropsListCacheKey(normalizedParams);
+
+        if ("data" in result && result.data) {
+          const data = result.data as CropSummary[];
+          await setEntityCache(cacheKey, data);
+          return { data };
+        }
+
+        const cached = await getEntityCache<CropSummary[]>(cacheKey);
+        if (cached) {
+          return { data: cached };
+        }
+
+        return {
+          error:
+            "error" in result
+              ? (result.error as any)
+              : ({ status: "FETCH_ERROR", error: "Could not load crops" } as any),
+        };
+      },
       providesTags: (result) =>
         result
           ? [
@@ -33,10 +73,31 @@ export const cropApi = baseApi.injectEndpoints({
     }),
 
     getCropById: builder.query<CropDetails, string>({
-      query: (cropId) => ({
-        url: `/crops/${cropId}`,
-        method: "GET",
-      }),
+      queryFn: async (cropId, _api, _extraOptions, baseQuery) => {
+        const result = await baseQuery({
+          url: `/crops/${cropId}`,
+          method: "GET",
+        });
+        const cacheKey = getCropDetailCacheKey(cropId);
+
+        if ("data" in result && result.data) {
+          const data = result.data as CropDetails;
+          await setEntityCache(cacheKey, data);
+          return { data };
+        }
+
+        const cached = await getEntityCache<CropDetails>(cacheKey);
+        if (cached) {
+          return { data: cached };
+        }
+
+        return {
+          error:
+            "error" in result
+              ? (result.error as any)
+              : ({ status: "FETCH_ERROR", error: "Could not load crop detail" } as any),
+        };
+      },
       providesTags: (_result, _error, cropId) => [
         { type: "Crops", id: cropId },
       ],

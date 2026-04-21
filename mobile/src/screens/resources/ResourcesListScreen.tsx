@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 
 import { Screen } from "../../components/layout/Screen";
 import { colors } from "../../theme/colors";
@@ -101,9 +102,15 @@ export function ResourcesListScreen({ navigation }: any) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ResourceFilter>("all");
 
-  const { data: resources = [], isLoading } = useGetResourcesQuery({
+  const { data: resources = [], isLoading, refetch } = useGetResourcesQuery({
     isActive: true,
   });
+
+  useFocusEffect(
+    React.useCallback(() => {
+      void refetch();
+    }, [refetch]),
+  );
 
   const filtered = useMemo(() => {
     let list = resources;

@@ -1,4 +1,9 @@
 import { baseApi } from "../../api/baseApi";
+import {
+  getEntityCache,
+  serializeCacheParams,
+  setEntityCache,
+} from "../sync/entityCache";
 import type {
   CancelTaskRequest,
   CreateTaskRequest,
@@ -8,22 +13,75 @@ import type {
   UpdateTaskStatusRequest,
 } from "./taskTypes";
 
+function getTasksListCacheKey(params?: QueryTasksParams): string {
+  return `tasks:list:${serializeCacheParams(params)}`;
+}
+
+function getTaskDetailCacheKey(id: string): string {
+  return `tasks:detail:${id}`;
+}
+
 export const taskApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getTasks: builder.query<TaskResponse[], QueryTasksParams | void>({
-      query: (params) => ({
-        url: "/tasks",
-        method: "GET",
-        params: params ? { ...params } : undefined,
-      }),
+      queryFn: async (params, _api, _extraOptions, baseQuery) => {
+        const normalizedParams =
+          (params ?? undefined) as QueryTasksParams | undefined;
+
+        const result = await baseQuery({
+          url: "/tasks",
+          method: "GET",
+          params: normalizedParams ? { ...normalizedParams } : undefined,
+        });
+        const cacheKey = getTasksListCacheKey(normalizedParams);
+
+        if ("data" in result && result.data) {
+          const data = result.data as TaskResponse[];
+          await setEntityCache(cacheKey, data);
+          return { data };
+        }
+
+        const cached = await getEntityCache<TaskResponse[]>(cacheKey);
+        if (cached) {
+          return { data: cached };
+        }
+
+        return {
+          error:
+            "error" in result
+              ? (result.error as any)
+              : ({ status: "FETCH_ERROR", error: "Could not load tasks" } as any),
+        };
+      },
       providesTags: ["Task"],
     }),
 
     getTaskById: builder.query<TaskResponse, string>({
-      query: (id) => ({
-        url: `/tasks/${id}`,
-        method: "GET",
-      }),
+      queryFn: async (id, _api, _extraOptions, baseQuery) => {
+        const result = await baseQuery({
+          url: `/tasks/${id}`,
+          method: "GET",
+        });
+        const cacheKey = getTaskDetailCacheKey(id);
+
+        if ("data" in result && result.data) {
+          const data = result.data as TaskResponse;
+          await setEntityCache(cacheKey, data);
+          return { data };
+        }
+
+        const cached = await getEntityCache<TaskResponse>(cacheKey);
+        if (cached) {
+          return { data: cached };
+        }
+
+        return {
+          error:
+            "error" in result
+              ? (result.error as any)
+              : ({ status: "FETCH_ERROR", error: "Could not load task details" } as any),
+        };
+      },
       providesTags: ["Task"],
     }),
 

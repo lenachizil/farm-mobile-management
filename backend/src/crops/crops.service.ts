@@ -224,9 +224,32 @@ export class CropsService {
     this.ensureEmployeeCanAccessCrop(user, crop.subdivisionId);
     this.ensureCropNotArchived(crop);
 
+    if (dto.clientOperationId) {
+      const existingLog = await this.prisma.cropLog.findFirst({
+        where: {
+          cropId: crop.id,
+          clientOperationId: dto.clientOperationId,
+        },
+        include: {
+          createdBy: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+      });
+
+      if (existingLog) {
+        return existingLog;
+      }
+    }
+
     return this.prisma.cropLog.create({
       data: {
         crop: { connect: { id: crop.id } },
+        clientOperationId: dto.clientOperationId ?? null,
         type: dto.type,
         title: dto.title.trim(),
         description: dto.description?.trim() || null,
@@ -339,9 +362,32 @@ export class CropsService {
     this.ensureEmployeeCanAccessCrop(user, crop.subdivisionId);
     this.ensureCropCanAcceptHarvestEntries(crop);
 
+    if (dto.clientOperationId) {
+      const existingEntry = await this.prisma.harvestEntry.findFirst({
+        where: {
+          cropId: crop.id,
+          clientOperationId: dto.clientOperationId,
+        },
+        include: {
+          createdBy: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+      });
+
+      if (existingEntry) {
+        return existingEntry;
+      }
+    }
+
     return this.prisma.harvestEntry.create({
       data: {
         crop: { connect: { id: crop.id } },
+        clientOperationId: dto.clientOperationId ?? null,
         quantity: dto.quantity,
         harvestDate: new Date(dto.harvestDate),
         qualityGrade: dto.qualityGrade?.trim() || null,

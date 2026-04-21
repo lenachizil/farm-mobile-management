@@ -38,4 +38,8 @@ export class CreateAnimalProductionDto {
   @IsNotEmpty()
   @MaxLength(500)
   notes?: string;
+
+  @IsOptional()
+  @IsUUID()
+  clientOperationId?: string;
 }

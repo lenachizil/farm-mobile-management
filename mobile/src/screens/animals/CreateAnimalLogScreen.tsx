@@ -25,6 +25,12 @@ import {
 import { ANIMAL_LOG_TYPE_OPTIONS } from "../../features/animals/animalLogDisplay";
 import type { AnimalLogType } from "../../features/animals/animalTypes";
 import { colors } from "../../theme/colors";
+import { useOfflineSync } from "../../features/sync/OfflineSyncProvider";
+import {
+  createClientOperationId,
+  enqueueOfflineOperation,
+  isLikelyNetworkError,
+} from "../../features/sync/offlineSync";
 
 export function CreateAnimalLogScreen({ navigation, route }: any) {
   const { animalId } = route.params;
@@ -34,6 +40,7 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
     isError,
   } = useGetAnimalByIdQuery(animalId);
   const [createAnimalLog, { isLoading }] = useCreateAnimalLogMutation();
+  const { isOnline, refreshPendingCount } = useOfflineSync();
 
   const [type, setType] = useState<AnimalLogType | null>(null);
   const [title, setTitle] = useState("");
@@ -71,20 +78,53 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
     eventDate !== null &&
     !isLoading;
 
+  const queueAnimalLog = async (payload: {
+    type: AnimalLogType;
+    title: string;
+    eventDate: string;
+    description?: string;
+    clientOperationId: string;
+  }) => {
+    await enqueueOfflineOperation({
+      operationType: "animal_log_create",
+      endpoint: `/animals/${animalId}/logs`,
+      method: "POST",
+      payload,
+      clientOperationId: payload.clientOperationId,
+    });
+    await refreshPendingCount();
+
+    Alert.alert("Salvat offline", "Interventia a fost salvata local si va fi sincronizata la reconectare.", [
+      {
+        text: "OK",
+        onPress: () => navigation.goBack(),
+      },
+    ]);
+  };
+
   const onSubmit = async () => {
     if (!canSubmit || !type || !eventDate) {
+      return;
+    }
+
+    const clientOperationId = createClientOperationId();
+    const payload = {
+      type,
+      title: title.trim(),
+      eventDate: formatDateToIso(eventDate),
+      description: description.trim() || undefined,
+      clientOperationId,
+    };
+
+    if (!isOnline) {
+      await queueAnimalLog(payload);
       return;
     }
 
     try {
       const created = await createAnimalLog({
         animalId,
-        data: {
-          type,
-          title: title.trim(),
-          eventDate: formatDateToIso(eventDate),
-          description: description.trim() || undefined,
-        },
+        data: payload,
       }).unwrap();
 
       Alert.alert("Succes", "Înregistrarea a fost creată.", [
@@ -97,6 +137,11 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
         },
       ]);
     } catch (error: any) {
+      if (isLikelyNetworkError(error)) {
+        await queueAnimalLog(payload);
+        return;
+      }
+
       const message = extractErrorMessage(
         error,
         "Crearea înregistrării a eșuat.",

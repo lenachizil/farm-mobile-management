@@ -11,6 +11,7 @@ import {
   useGetTaskByIdQuery,
   useUpdateTaskStatusMutation,
 } from "../../features/tasks/taskApi";
+import { useOfflineSync } from "../../features/sync/OfflineSyncProvider";
 import {
   formatTaskDate,
   getTaskStatusBgColor,
@@ -42,6 +43,7 @@ export function TaskDetailsScreen({ navigation, route }: any) {
   const { taskId } = route.params;
   const user = useAppSelector((state) => state.auth.user);
   const isOwner = user?.role === "OWNER";
+  const { isOnline } = useOfflineSync();
 
   const { data: task, isLoading } = useGetTaskByIdQuery(taskId);
   const [updateStatus, { isLoading: isUpdatingStatus }] =
@@ -66,6 +68,14 @@ export function TaskDetailsScreen({ navigation, route }: any) {
     task.status === "COMPLETED" || task.status === "CANCELLED" ? "Închisă" : "Activă";
 
   const onUpdateStatus = async (status: "IN_PROGRESS" | "COMPLETED") => {
+    if (!isOnline) {
+      Alert.alert(
+        "Offline",
+        "Statusul sarcinii poate fi actualizat doar cand exista conexiune la internet.",
+      );
+      return;
+    }
+
     try {
       await updateStatus({ id: task.id, data: { status } }).unwrap();
       Alert.alert("Succes", "Statusul sarcinii a fost actualizat.");
@@ -87,6 +97,14 @@ export function TaskDetailsScreen({ navigation, route }: any) {
           text: "Anulează",
           style: "destructive",
           onPress: async () => {
+            if (!isOnline) {
+              Alert.alert(
+                "Offline",
+                "Anularea sarcinii este disponibila doar online.",
+              );
+              return;
+            }
+
             try {
               await cancelTask({ id: task.id, data: {} }).unwrap();
               Alert.alert("Succes", "Sarcina a fost anulată.");
@@ -155,11 +173,17 @@ export function TaskDetailsScreen({ navigation, route }: any) {
 
         {canEmployeeAct ? (
           <View style={styles.actionsBox}>
+            {!isOnline ? (
+              <Text style={styles.offlineHint}>
+                Esti offline. Poti vizualiza sarcina, dar actualizarea statusului este dezactivata.
+              </Text>
+            ) : null}
+
             {task.status === "NEW" ? (
               <AppButton
                 title={isUpdatingStatus ? "Se actualizează..." : "Începe sarcina"}
                 onPress={() => onUpdateStatus("IN_PROGRESS")}
-                disabled={isUpdatingStatus || isCancelling}
+                disabled={!isOnline || isUpdatingStatus || isCancelling}
               />
             ) : null}
 
@@ -167,7 +191,7 @@ export function TaskDetailsScreen({ navigation, route }: any) {
               <AppButton
                 title={isUpdatingStatus ? "Se actualizează..." : "Marchează finalizată"}
                 onPress={() => onUpdateStatus("COMPLETED")}
-                disabled={isUpdatingStatus || isCancelling}
+                disabled={!isOnline || isUpdatingStatus || isCancelling}
               />
             ) : null}
           </View>
@@ -190,7 +214,7 @@ export function TaskDetailsScreen({ navigation, route }: any) {
             <Pressable
               style={({ pressed }) => [styles.secondaryBtn, pressed && styles.secondaryBtnPressed]}
               onPress={onCancel}
-              disabled={isUpdatingStatus || isCancelling}
+              disabled={!isOnline || isUpdatingStatus || isCancelling}
             >
               <Text style={styles.secondaryBtnText}>Anulează sarcina</Text>
             </Pressable>
@@ -319,6 +343,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.inkSoft,
     lineHeight: 20,
+  },
+  offlineHint: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 12,
+    color: colors.inkSoft,
+    textAlign: "center",
+    marginBottom: 4,
   },
 
   actionsBox: {

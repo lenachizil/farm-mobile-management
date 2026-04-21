@@ -226,6 +226,7 @@ model Animal {
 model AnimalLog {
   id           String        @id @default(uuid())
   animalId     String
+  clientOperationId String?
   type         AnimalLogType
   title        String
   description  String?
@@ -243,12 +244,14 @@ model AnimalLog {
   @@index([type])
   @@index([eventDate])
   @@index([createdById])
+  @@unique([animalId, clientOperationId])
 }
 
 model AnimalProduction {
   id            String               @id @default(uuid())
   animalId      String
   farmId        String
+  clientOperationId String?
   subdivisionId String?
   metricType    AnimalProductionType
   quantity      Float
@@ -272,6 +275,7 @@ model AnimalProduction {
   @@index([metricType])
   @@index([eventDate])
   @@index([createdById])
+  @@unique([animalId, clientOperationId])
 }
 
 model Resource {
@@ -303,6 +307,7 @@ model Resource {
 model ResourceStockMovement {
   id            String               @id @default(uuid())
   resourceId    String
+  clientOperationId String?
   subdivisionId String?
   type          ResourceMovementType
   quantity      Float
@@ -321,6 +326,7 @@ model ResourceStockMovement {
   @@index([performedById])
   @@index([type])
   @@index([createdAt])
+  @@unique([resourceId, clientOperationId])
 }
 
 model Crop {
@@ -361,6 +367,7 @@ model Crop {
 model HarvestEntry {
   id           String   @id @default(uuid())
   cropId       String
+  clientOperationId String?
   quantity     Float
   harvestDate  DateTime
   qualityGrade String?
@@ -376,11 +383,13 @@ model HarvestEntry {
   @@index([cropId, harvestDate])
   @@index([createdById])
   @@index([harvestDate])
+  @@unique([cropId, clientOperationId])
 }
 
 model CropLog {
   id           String      @id @default(uuid())
   cropId       String
+  clientOperationId String?
   type         CropLogType
   title        String
   description  String?
@@ -398,6 +407,7 @@ model CropLog {
   @@index([type])
   @@index([eventDate])
   @@index([createdById])
+  @@unique([cropId, clientOperationId])
 }
 
 model Notification {

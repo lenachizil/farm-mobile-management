@@ -27,4 +27,8 @@ export class CreateResourceMovementDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsUUID()
+  clientOperationId?: string;
 }

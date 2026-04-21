@@ -183,6 +183,31 @@ export class ResourcesService {
       await this.validateSubdivision(dto.subdivisionId, user.farmId);
     }
 
+    if (dto.clientOperationId) {
+      const existingMovement = await this.prisma.resourceStockMovement.findFirst({
+        where: {
+          resourceId: resource.id,
+          clientOperationId: dto.clientOperationId,
+        },
+      });
+
+      if (existingMovement) {
+        const currentResource = await this.prisma.resource.findUnique({
+          where: { id: resource.id },
+          include: { subdivision: true },
+        });
+
+        if (!currentResource) {
+          throw new NotFoundException('Resursa nu a fost găsită.');
+        }
+
+        return {
+          movement: existingMovement,
+          resource: currentResource,
+        };
+      }
+    }
+
     const newStock = this.calculateNewStock(
       resource.currentStock,
       dto.type,
@@ -193,6 +218,7 @@ export class ResourcesService {
       const movement = await tx.resourceStockMovement.create({
         data: {
           resourceId: resource.id,
+          clientOperationId: dto.clientOperationId ?? null,
           subdivisionId: dto.subdivisionId ?? resource.subdivisionId ?? null,
           type: dto.type,
           quantity: dto.quantity,

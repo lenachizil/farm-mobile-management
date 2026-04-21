@@ -14,6 +14,12 @@ import {
 import { RESOURCE_MOVEMENT_LABELS } from "../../features/resources/resourceDisplay";
 import type { ResourceMovementType } from "../../features/resources/resourceTypes";
 import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
+import { useOfflineSync } from "../../features/sync/OfflineSyncProvider";
+import {
+  createClientOperationId,
+  enqueueOfflineOperation,
+  isLikelyNetworkError,
+} from "../../features/sync/offlineSync";
 
 export function CreateResourceMovementScreen({ navigation, route }: any) {
   const { resourceId } = route.params;
@@ -30,6 +36,7 @@ export function CreateResourceMovementScreen({ navigation, route }: any) {
   const [subdivisionId, setSubdivisionId] = useState<string>("none");
 
   const [createMovement, { isLoading }] = useCreateResourceMovementMutation();
+  const { isOnline, refreshPendingCount } = useOfflineSync();
 
   const typeOptions = Object.entries(RESOURCE_MOVEMENT_LABELS).map(
     ([id, label]) => ({
@@ -48,19 +55,55 @@ export function CreateResourceMovementScreen({ navigation, route }: any) {
   const canSubmit =
     !Number.isNaN(parsedQuantity) && parsedQuantity > 0 && !isLoading;
 
+  const queueMovement = async (
+    payload: {
+      type: ResourceMovementType;
+      quantity: number;
+      reason?: string;
+      notes?: string;
+      subdivisionId?: string;
+      clientOperationId: string;
+    },
+  ) => {
+    await enqueueOfflineOperation({
+      operationType: "resource_movement_create",
+      endpoint: `/resources/${resourceId}/movements`,
+      method: "POST",
+      payload,
+      clientOperationId: payload.clientOperationId,
+    });
+    await refreshPendingCount();
+
+    Alert.alert("Salvat offline", "Miscarea a fost salvata local si va fi sincronizata la reconectare.", [
+      {
+        text: "OK",
+        onPress: () => navigation.goBack(),
+      },
+    ]);
+  };
+
   const onSubmit = async () => {
     if (!canSubmit) return;
+
+    const clientOperationId = createClientOperationId();
+    const payload = {
+      type,
+      quantity: parsedQuantity,
+      reason: reason.trim() || undefined,
+      notes: notes.trim() || undefined,
+      subdivisionId: subdivisionId === "none" ? undefined : subdivisionId,
+      clientOperationId,
+    };
+
+    if (!isOnline) {
+      await queueMovement(payload);
+      return;
+    }
 
     try {
       await createMovement({
         resourceId,
-        data: {
-          type,
-          quantity: parsedQuantity,
-          reason: reason.trim() || undefined,
-          notes: notes.trim() || undefined,
-          subdivisionId: subdivisionId === "none" ? undefined : subdivisionId,
-        },
+        data: payload,
       }).unwrap();
 
       Alert.alert("Succes", "Mișcarea de stoc a fost înregistrată.", [
@@ -70,6 +113,11 @@ export function CreateResourceMovementScreen({ navigation, route }: any) {
         },
       ]);
     } catch (error: any) {
+      if (isLikelyNetworkError(error)) {
+        await queueMovement(payload);
+        return;
+      }
+
       let message = "Înregistrarea mișcării a eșuat.";
 
       if (error?.data?.message) {

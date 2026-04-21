@@ -130,6 +130,7 @@ export type CreateAnimalLogRequest = {
   eventDate: string;
   numericValue?: number;
   unit?: string;
+  clientOperationId?: string;
 };
 
 export type UpdateAnimalLogRequest = {
@@ -158,6 +159,7 @@ export type CreateAnimalProductionRequest = {
   eventDate: string;
   subdivisionId?: string;
   notes?: string;
+  clientOperationId?: string;
 };
 
 export type UpdateAnimalProductionRequest = {

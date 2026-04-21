@@ -21,6 +21,7 @@ import { setCredentials, clearCredentials, setHydrated } from "./src/features/au
 import { mapMeToAuthUser } from "./src/features/auth/authMappers";
 import { API_BASE_URL } from "./src/constants/config";
 import { NotificationsRuntime } from "./src/features/notifications/NotificationsRuntime";
+import { OfflineSyncProvider } from "./src/features/sync/OfflineSyncProvider";
 
 function AppBootstrap() {
   useEffect(() => {
@@ -92,10 +93,12 @@ export default function App() {
 
   return (
     <Provider store={store}>
-      <NavigationContainer ref={navigationRef}>
-        <NotificationsRuntime navigationRef={navigationRef} />
-        <AppBootstrap />
-      </NavigationContainer>
+      <OfflineSyncProvider>
+        <NavigationContainer ref={navigationRef}>
+          <NotificationsRuntime navigationRef={navigationRef} />
+          <AppBootstrap />
+        </NavigationContainer>
+      </OfflineSyncProvider>
     </Provider>
   );
 }

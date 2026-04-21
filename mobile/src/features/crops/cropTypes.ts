@@ -122,6 +122,7 @@ export type CreateCropLogPayload = {
   eventDate: string;
   numericValue?: number;
   unit?: string;
+  clientOperationId?: string;
 };
 
 export type UpdateCropLogPayload = Partial<CreateCropLogPayload>;
@@ -131,6 +132,7 @@ export type CreateHarvestEntryPayload = {
   harvestDate: string;
   qualityGrade?: string;
   notes?: string;
+  clientOperationId?: string;
 };
 
 export type UpdateHarvestEntryPayload = Partial<CreateHarvestEntryPayload>;

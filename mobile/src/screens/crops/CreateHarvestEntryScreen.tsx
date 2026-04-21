@@ -19,6 +19,12 @@ import {
 	useGetCropByIdQuery,
 } from "../../features/crops/cropApi";
 import { formatDateToIso } from "../../features/crops/cropDisplay";
+import { useOfflineSync } from "../../features/sync/OfflineSyncProvider";
+import {
+	createClientOperationId,
+	enqueueOfflineOperation,
+	isLikelyNetworkError,
+} from "../../features/sync/offlineSync";
 
 export function CreateHarvestEntryScreen({ navigation, route }: any) {
 	const { cropId } = route.params;
@@ -29,6 +35,7 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 		isError,
 	} = useGetCropByIdQuery(cropId);
 	const [createHarvestEntry, { isLoading }] = useCreateHarvestEntryMutation();
+	const { isOnline, refreshPendingCount } = useOfflineSync();
 
 	const [quantityRaw, setQuantityRaw] = useState("");
 	const [harvestDate, setHarvestDate] = useState<Date | null>(new Date());
@@ -71,18 +78,51 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 		harvestDate !== null &&
 		!isLoading;
 
+	const queueHarvestEntry = async (payload: {
+		quantity: number;
+		harvestDate: string;
+		qualityGrade?: string;
+		notes?: string;
+		clientOperationId: string;
+	}) => {
+		await enqueueOfflineOperation({
+			operationType: "harvest_entry_create",
+			endpoint: `/crops/${cropId}/harvest-entries`,
+			method: "POST",
+			payload,
+			clientOperationId: payload.clientOperationId,
+		});
+		await refreshPendingCount();
+
+		Alert.alert("Salvat offline", "Entry-ul de recolta a fost salvat local si va fi sincronizat la reconectare.", [
+			{
+				text: "OK",
+				onPress: () => navigation.goBack(),
+			},
+		]);
+	};
+
 	const onSubmit = async () => {
 		if (!canSubmit || !harvestDate) return;
+
+		const clientOperationId = createClientOperationId();
+		const payload = {
+			quantity,
+			harvestDate: formatDateToIso(harvestDate),
+			qualityGrade: qualityGrade.trim() || undefined,
+			notes: notes.trim() || undefined,
+			clientOperationId,
+		};
+
+		if (!isOnline) {
+			await queueHarvestEntry(payload);
+			return;
+		}
 
 		try {
 			await createHarvestEntry({
 				cropId,
-				data: {
-					quantity,
-					harvestDate: formatDateToIso(harvestDate),
-					qualityGrade: qualityGrade.trim() || undefined,
-					notes: notes.trim() || undefined,
-				},
+				data: payload,
 			}).unwrap();
 
 			Alert.alert("Succes", "Entry-ul de recoltă a fost creat.", [
@@ -92,6 +132,11 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 				},
 			]);
 		} catch (error: any) {
+			if (isLikelyNetworkError(error)) {
+				await queueHarvestEntry(payload);
+				return;
+			}
+
 			let message = "Crearea entry-ului a eșuat.";
 
 			if (error?.data?.message) {

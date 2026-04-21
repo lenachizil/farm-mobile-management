@@ -88,6 +88,7 @@ export type CreateResourceMovementRequest = {
   reason?: string;
   notes?: string;
   subdivisionId?: string;
+  clientOperationId?: string;
 };
 
 export type QueryResourceMovementsParams = {

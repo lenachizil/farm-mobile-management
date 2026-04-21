@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -38,4 +39,8 @@ export class CreateAnimalLogDto {
   @IsNotEmpty()
   @MaxLength(20)
   unit?: string;
+
+  @IsOptional()
+  @IsUUID()
+  clientOperationId?: string;
 }

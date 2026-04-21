@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 
 import { Screen } from "../../components/layout/Screen";
 import { BackLink } from "../../components/ui/BackLink";
@@ -46,9 +47,23 @@ export function ResourceDetailsScreen({ navigation, route }: any) {
   const { data: me } = useGetMeQuery();
   const [visibleMovementCount, setVisibleMovementCount] = useState(5);
 
-  const { data: resource, isLoading } = useGetResourceByIdQuery(resourceId);
-  const { data: movements = [] } = useGetResourceMovementsQuery({ resourceId });
+  const {
+    data: resource,
+    isLoading,
+    refetch: refetchResource,
+  } = useGetResourceByIdQuery(resourceId);
+  const {
+    data: movements = [],
+    refetch: refetchMovements,
+  } = useGetResourceMovementsQuery({ resourceId });
   const visibleMovements = movements.slice(0, visibleMovementCount);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      void refetchResource();
+      void refetchMovements();
+    }, [refetchMovements, refetchResource]),
+  );
 
   if (isLoading || !resource) {
     return (

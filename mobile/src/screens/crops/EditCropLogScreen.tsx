@@ -159,7 +159,7 @@ export function EditCropLogScreen({ navigation, route }: any) {
 		<Screen>
 			<FormScreen>
 				<View>
-					<Text style={styles.title}>Editează logul</Text>
+					<Text style={styles.title}>Editează înregistrarea</Text>
 					<Text style={styles.subtitle}>{log.title}</Text>
 				</View>
 

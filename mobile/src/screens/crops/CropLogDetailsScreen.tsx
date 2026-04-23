@@ -150,7 +150,7 @@ export function CropLogDetailsScreen({ navigation, route }: any) {
           onPress={() => navigation.navigate("EditCropLog", { cropId, logId: log.id })}
         >
           <MaterialCommunityIcons name="pencil-outline" size={18} color={colors.sageDark} />
-          <Text style={styles.editBtnText}>Editează logul</Text>
+          <Text style={styles.editBtnText}>Editează înregistrarea</Text>
         </Pressable>
 
         {me?.role === "OWNER" ? (
@@ -164,7 +164,7 @@ export function CropLogDetailsScreen({ navigation, route }: any) {
             disabled={isDeleting}
           >
             <Text style={styles.deleteBtnText}>
-              {isDeleting ? "Se șterge..." : "Șterge logul"}
+              {isDeleting ? "Se șterge..." : "Șterge înregistrarea"}
             </Text>
           </Pressable>
         ) : null}

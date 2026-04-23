@@ -94,7 +94,7 @@ export function CreateAnimalLogScreen({ navigation, route }: any) {
     });
     await refreshPendingCount();
 
-    Alert.alert("Salvat offline", "Interventia a fost salvata local si va fi sincronizata la reconectare.", [
+    Alert.alert("Salvat offline", "Intervenția a fost salvată local și va fi sincronizată la reconectare.", [
       {
         text: "OK",
         onPress: () => navigation.goBack(),

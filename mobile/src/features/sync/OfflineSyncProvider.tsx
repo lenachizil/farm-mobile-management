@@ -138,12 +138,12 @@ export function OfflineSyncProvider({ children }: Props) {
         if (!onlineNow) {
           Alert.alert(
             "Mod offline",
-            "Aplicația este offline. Operațiunile noi vor fi sălvate local și sincronizate la reconectare.",
+            "Aplicația este offline. Operațiunile noi vor fi salvate local și sincronizate la reconectare.",
           );
         } else {
           Alert.alert(
             "Conexiune restabilită",
-            "Sincronizăm operatiunile sălvate local.",
+            "Sincronizăm operațiunile salvate local.",
           );
           void triggerSyncNow();
         }

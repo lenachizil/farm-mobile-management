@@ -94,7 +94,7 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 		});
 		await refreshPendingCount();
 
-		Alert.alert("Salvat offline", "Entry-ul de recolta a fost salvat local si va fi sincronizat la reconectare.", [
+		Alert.alert("Salvat offline", "Înregistrarea a fost salvată local și va fi sincronizată la reconectare.", [
 			{
 				text: "OK",
 				onPress: () => navigation.goBack(),
@@ -125,7 +125,7 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 				data: payload,
 			}).unwrap();
 
-			Alert.alert("Succes", "Entry-ul de recoltă a fost creat.", [
+			Alert.alert("Succes", "Înregistrarea de recoltă a fost creată.", [
 				{
 					text: "OK",
 					onPress: () => navigation.goBack(),
@@ -137,7 +137,7 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 				return;
 			}
 
-			let message = "Crearea entry-ului a eșuat.";
+			let message = "Crearea înregistrării a eșuat.";
 
 			if (error?.data?.message) {
 				if (Array.isArray(error.data.message)) {
@@ -155,7 +155,7 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 		<Screen>
 			<FormScreen>
 				<View>
-					<Text style={styles.title}>Entry recoltă nou</Text>
+					<Text style={styles.title}>Recoltă nouă</Text>
 					<Text style={styles.subtitle}>{crop.name}</Text>
 				</View>
 
@@ -195,7 +195,7 @@ export function CreateHarvestEntryScreen({ navigation, route }: any) {
 				</View>
 
 				<AppButton
-					title={isLoading ? "Se creează..." : "Creează entry"}
+					title={isLoading ? "Se creează..." : "Creează înregistrarea"}
 					onPress={onSubmit}
 					disabled={!canSubmit}
 				/>

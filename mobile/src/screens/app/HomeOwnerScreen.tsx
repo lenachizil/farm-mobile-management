@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../theme/colors";
 import { Screen } from "../../components/layout/Screen";
@@ -83,6 +84,8 @@ function QuickAccessCard({
 
 export function HomeOwnerScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
+  const scrollBottomPadding = 24 + tabBarHeight;
   const { data: me } = useGetMeQuery();
   const { data: unreadNotifications = [] } = useGetNotificationsQuery({
     unreadOnly: true,
@@ -93,9 +96,14 @@ export function HomeOwnerScreen({ navigation }: any) {
   const farmName = me?.farmOwned?.name ?? "";
 
   return (
-    <Screen edges={["left", "right", "bottom"]}>
+    <Screen edges={["left", "right"]}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: scrollBottomPadding },
+        ]}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.header, { paddingTop: insets.top + 28 }]}>

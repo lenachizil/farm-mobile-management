@@ -108,7 +108,7 @@ export function EditHarvestEntryScreen({ navigation, route }: any) {
 				},
 			}).unwrap();
 
-			Alert.alert("Succes", "Entry-ul a fost actualizat.", [
+			Alert.alert("Succes", "Înregistrarea a fost actualizată.", [
 				{
 					text: "OK",
 					onPress: () =>
@@ -118,7 +118,7 @@ export function EditHarvestEntryScreen({ navigation, route }: any) {
 				},
 			]);
 		} catch (error: any) {
-			let message = "Actualizarea entry-ului a eșuat.";
+			let message = "Actualizarea a eșuat.";
 
 			if (error?.data?.message) {
 				if (Array.isArray(error.data.message)) {
@@ -136,7 +136,7 @@ export function EditHarvestEntryScreen({ navigation, route }: any) {
 		<Screen>
 			<FormScreen>
 				<View>
-					<Text style={styles.title}>Editează entry</Text>
+					<Text style={styles.title}>Editează înregistrarea</Text>
 					<Text style={styles.subtitle}>Actualizează datele recoltării</Text>
 				</View>
 

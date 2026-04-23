@@ -118,7 +118,7 @@ export function CreateCropLogScreen({ navigation, route }: any) {
 		});
 		await refreshPendingCount();
 
-		Alert.alert("Salvat offline", "Logul a fost salvat local si va fi sincronizat la reconectare.", [
+		Alert.alert("Salvat offline", "Logul a fost salvat local și va fi sincronizat la reconectare.", [
 			{
 				text: "OK",
 				onPress: () => navigation.goBack(),
@@ -181,7 +181,7 @@ export function CreateCropLogScreen({ navigation, route }: any) {
 		<Screen>
 			<FormScreen>
 				<View>
-					<Text style={styles.title}>Log nou</Text>
+					<Text style={styles.title}>Înregistrare nouă</Text>
 					<Text style={styles.subtitle}>{crop.name}</Text>
 				</View>
 
@@ -241,7 +241,7 @@ export function CreateCropLogScreen({ navigation, route }: any) {
 				</View>
 
 				<AppButton
-					title={isLoading ? "Se creează..." : "Creează log"}
+					title={isLoading ? "Se creează..." : "Creează înregistrarea"}
 					onPress={onSubmit}
 					disabled={!canSubmit}
 				/>

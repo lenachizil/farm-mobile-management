@@ -100,7 +100,7 @@ export function TaskDetailsScreen({ navigation, route }: any) {
             if (!isOnline) {
               Alert.alert(
                 "Offline",
-                "Anularea sarcinii este disponibila doar online.",
+                "Anularea sarcinii este disponibilă doar online.",
               );
               return;
             }

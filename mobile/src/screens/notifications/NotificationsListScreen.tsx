@@ -16,7 +16,6 @@ import {
   useMarkAllNotificationsAsReadMutation,
 } from "../../features/notifications/notificationApi";
 import {
-  formatRelativeTime,
   getNotificationBgColor,
   getNotificationIconColor,
   groupNotificationsByDay,
@@ -119,10 +118,6 @@ export function NotificationsListScreen({ navigation }: any) {
 
                       <Text style={styles.rowMessage} numberOfLines={2}>
                         {item.message}
-                      </Text>
-
-                      <Text style={styles.rowTime}>
-                        {formatRelativeTime(item.createdAt)}
                       </Text>
                     </View>
 
@@ -275,13 +270,6 @@ const styles = StyleSheet.create({
     color: colors.inkSoft,
     lineHeight: 18,
   },
-  rowTime: {
-    marginTop: 4,
-    fontFamily: "DMSans_500Medium",
-    fontSize: 13,
-    color: colors.inkPale,
-  },
-
   emptyCard: {
     borderRadius: 14,
     borderWidth: 1,

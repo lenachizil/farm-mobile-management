@@ -9,16 +9,11 @@ import {
   useMarkNotificationAsReadMutation,
 } from "../../features/notifications/notificationApi";
 import {
-  formatRelativeTime,
   getNotificationBgColor,
   getNotificationIconColor,
   NOTIFICATION_TYPE_ICONS,
   NOTIFICATION_TYPE_LABELS,
 } from "../../features/notifications/notificationDisplay";
-import {
-  formatTaskDate,
-  TASK_STATUS_LABELS,
-} from "../../features/tasks/taskDisplay";
 
 function formatDateTime(value: string) {
   const date = new Date(value);
@@ -37,6 +32,27 @@ function InfoRow({ label, value }: { label: string; value: string }) {
       <Text style={styles.infoValue}>{value}</Text>
     </View>
   );
+}
+
+const TAB_ROUTE_NAMES = ["Acasă", "Animale", "Resurse", "Fermă", "Sarcini", "Profil"];
+
+function findTabNavigation(navigation: any) {
+  let currentNavigation = navigation?.getParent?.();
+
+  while (currentNavigation) {
+    const routeNames =
+      currentNavigation
+        .getState?.()
+        ?.routes?.map((route: { name: string }) => route.name) ?? [];
+
+    if (TAB_ROUTE_NAMES.some((name) => routeNames.includes(name))) {
+      return currentNavigation;
+    }
+
+    currentNavigation = currentNavigation.getParent?.();
+  }
+
+  return null;
 }
 
 export function NotificationDetailsScreen({ navigation, route }: any) {
@@ -65,16 +81,34 @@ export function NotificationDetailsScreen({ navigation, route }: any) {
     );
   }
 
+  const tabNavigation = findTabNavigation(navigation);
+  const tabState = tabNavigation?.getState?.();
+  const tabRouteNames =
+    tabState?.routes?.map((route: { name: string }) => route.name) ?? [];
+
+  const navigateFromTabs = (
+    tabName: string,
+    screenName: string,
+    params: Record<string, unknown>,
+  ): boolean => {
+    if (!tabNavigation) {
+      return false;
+    }
+
+    tabNavigation.navigate(tabName, {
+      screen: screenName,
+      params,
+    });
+    return true;
+  };
+
   const openRelatedTarget = () => {
-    const parentNavigation = navigation.getParent();
-
     if (notification.targetType === "RESOURCE" && notification.resourceId) {
-      parentNavigation?.navigate("Resurse", {
-        screen: "ResourceDetails",
-        params: { resourceId: notification.resourceId },
-      });
-
-      if (!parentNavigation) {
+      if (
+        !navigateFromTabs("Resurse", "ResourceDetails", {
+          resourceId: notification.resourceId,
+        })
+      ) {
         navigation.goBack();
       }
 
@@ -82,12 +116,15 @@ export function NotificationDetailsScreen({ navigation, route }: any) {
     }
 
     if (notification.targetType === "TASK" && notification.taskId) {
-      parentNavigation?.navigate("Sarcini", {
-        screen: "TaskDetails",
-        params: { taskId: notification.taskId },
-      });
+      const taskTabName = tabRouteNames.includes("Sarcini")
+        ? "Sarcini"
+        : "Fermă";
 
-      if (!parentNavigation) {
+      if (
+        !navigateFromTabs(taskTabName, "TaskDetails", {
+          taskId: notification.taskId,
+        })
+      ) {
         navigation.goBack();
       }
 
@@ -133,26 +170,10 @@ export function NotificationDetailsScreen({ navigation, route }: any) {
           />
           <View style={styles.divider} />
           <InfoRow
-            label="Relativ"
-            value={formatRelativeTime(notification.createdAt)}
-          />
-          <View style={styles.divider} />
-          <InfoRow
             label="Status"
             value={notification.isRead ? "Citită" : "Necitită"}
           />
         </View>
-
-        {notification.targetType === "TASK" && notification.task ? (
-          <View style={styles.taskCard}>
-            <Text style={styles.taskCardLabel}>Sarcină asociată</Text>
-            <Text style={styles.taskCardTitle}>{notification.task.title}</Text>
-            <Text style={styles.taskCardMeta}>
-              {TASK_STATUS_LABELS[notification.task.status]}
-              {notification.task.dueDate ? ` · Termen ${formatTaskDate(notification.task.dueDate)}` : ""}
-            </Text>
-          </View>
-        ) : null}
 
         <Pressable
           style={({ pressed }) => [
@@ -257,31 +278,6 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_500Medium",
     fontSize: 13,
     color: colors.ink,
-  },
-
-  taskCard: {
-    backgroundColor: colors.warmWhite,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    padding: 14,
-    gap: 6,
-  },
-  taskCardLabel: {
-    fontFamily: "DMSans_600SemiBold",
-    fontSize: 12,
-    color: colors.inkPale,
-    letterSpacing: 0.4,
-  },
-  taskCardTitle: {
-    fontFamily: "DMSans_600SemiBold",
-    fontSize: 16,
-    color: colors.ink,
-  },
-  taskCardMeta: {
-    fontFamily: "DMSans_400Regular",
-    fontSize: 13,
-    color: colors.inkSoft,
   },
 
   linkBtn: {

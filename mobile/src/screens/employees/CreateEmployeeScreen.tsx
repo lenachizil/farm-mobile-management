@@ -171,7 +171,7 @@ export function CreateEmployeeScreen({ navigation }: any) {
           label="Parolă inițială"
           value={initialPassword}
           onChangeText={setInitialPassword}
-          placeholder="minim 6 caractere"
+          placeholder="minim 8 caractere"
           secureTextEntry
         />
 

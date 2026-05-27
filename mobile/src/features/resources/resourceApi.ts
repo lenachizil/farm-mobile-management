@@ -23,6 +23,13 @@ function getResourceDetailCacheKey(id: string): string {
   return `resources:detail:${id}`;
 }
 
+function getResourceMovementsCacheKey(
+  resourceId: string,
+  params?: QueryResourceMovementsParams,
+): string {
+  return `resources:movements:${resourceId}:${serializeCacheParams(params)}`;
+}
+
 export const resourceApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     createResource: builder.mutation<ResourceResponse, CreateResourceRequest>({
@@ -133,11 +140,34 @@ export const resourceApi = baseApi.injectEndpoints({
       ResourceMovementResponse[],
       { resourceId: string; params?: QueryResourceMovementsParams }
     >({
-      query: ({ resourceId, params }) => ({
-        url: `/resources/${resourceId}/movements`,
-        method: "GET",
-        params,
-      }),
+      queryFn: async ({ resourceId, params }, _api, _extraOptions, baseQuery) => {
+        const request = {
+          url: `/resources/${resourceId}/movements`,
+          method: "GET",
+          params,
+        } as const;
+
+        const result = await baseQuery(request);
+        const cacheKey = getResourceMovementsCacheKey(resourceId, params);
+
+        if ("data" in result && result.data) {
+          const data = result.data as ResourceMovementResponse[];
+          await setEntityCache(cacheKey, data);
+          return { data };
+        }
+
+        const cached = await getEntityCache<ResourceMovementResponse[]>(cacheKey);
+        if (cached) {
+          return { data: cached };
+        }
+
+        return {
+          error:
+            "error" in result
+              ? (result.error as any)
+              : ({ status: "FETCH_ERROR", error: "Could not load resource movements" } as any),
+        };
+      },
       providesTags: ["Resource"],
     }),
   }),

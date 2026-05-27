@@ -14,16 +14,24 @@ type Props = {
   options: Option[];
   onChange: (id: string) => void;
   placeholder?: string;
+  disabled?: boolean;
 };
 
-export function SelectField({ label, value, options, onChange, placeholder }: Props) {
+export function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder,
+  disabled,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   const selected = options.find(o => o.id === value);
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)}>
+      <Pressable onPress={() => !disabled && setOpen(true)}>
         <AppInput
           label={label}
           value={selected?.label ?? ''}

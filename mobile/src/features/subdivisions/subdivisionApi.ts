@@ -8,6 +8,18 @@ import type {
 
 export const subdivisionApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getAvailableSubdivisions: builder.query<
+      SubdivisionResponse[],
+      GetMySubdivisionsParams | void
+    >({
+      query: (params) => ({
+        url: "/farms/me/subdivisions/available",
+        method: "GET",
+        params: params?.activeOnly ? { activeOnly: true } : undefined,
+      }),
+      providesTags: ["Subdivision"],
+    }),
+
     createSubdivision: builder.mutation<
       SubdivisionResponse,
       CreateSubdivisionRequest
@@ -55,6 +67,7 @@ export const subdivisionApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetAvailableSubdivisionsQuery,
   useCreateSubdivisionMutation,
   useGetMySubdivisionsQuery,
   useGetMySubdivisionByIdQuery,

@@ -126,6 +126,12 @@ export class CropsService {
     this.ensureCropNotArchived(crop);
 
     if (dto.subdivisionId !== undefined) {
+      if (user.role !== Role.OWNER) {
+        throw new ForbiddenException(
+          'Only owner can change crop subdivision',
+        );
+      }
+
       this.ensureEmployeeCanUseSubdivision(user, dto.subdivisionId);
       await this.validateSubdivision(dto.subdivisionId, user.farmId);
     }

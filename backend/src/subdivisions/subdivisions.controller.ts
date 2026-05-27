@@ -20,11 +20,23 @@ import { Roles } from '../common/roles/roles.decorator';
 import type { RequestWithUser } from '../common/types/request-with-user.type';
 
 @Controller('farms/me/subdivisions')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.OWNER)
+@UseGuards(JwtAuthGuard)
 export class SubdivisionsController {
   constructor(private readonly subdivisionsService: SubdivisionsService) {}
 
+  @Get('available')
+  getAvailableSubdivisions(
+    @Req() req: RequestWithUser,
+    @Query('activeOnly') activeOnly?: string,
+  ) {
+    return this.subdivisionsService.listAvailableForUser(
+      req.user.userId,
+      activeOnly === 'true',
+    );
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(Role.OWNER)
   @Post()
   createForMyFarm(
     @Req() req: RequestWithUser,
@@ -33,6 +45,8 @@ export class SubdivisionsController {
     return this.subdivisionsService.createForMyFarm(req.user.userId, dto);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Role.OWNER)
   @Get()
   getMySubdivisions(
     @Req() req: RequestWithUser,
@@ -44,11 +58,15 @@ export class SubdivisionsController {
     );
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Role.OWNER)
   @Get(':id')
   getMySubdivisionById(@Req() req: RequestWithUser, @Param('id') id: string) {
     return this.subdivisionsService.getMySubdivisionById(req.user.userId, id);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Role.OWNER)
   @Patch(':id')
   updateSubdivision(
     @Req() req: RequestWithUser,

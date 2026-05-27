@@ -9,7 +9,7 @@ import { DateField } from "../../components/ui/DateField";
 import { SelectField } from "../../components/ui/SelectField";
 import { colors } from "../../theme/colors";
 import { useCreateCropMutation } from "../../features/crops/cropApi";
-import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
+import { useGetAvailableSubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
 
 function toApiDate(value: Date | null): string | undefined {
 	if (!value) return undefined;
@@ -36,7 +36,7 @@ export function CreateCropScreen({ navigation }: any) {
 	const [notes, setNotes] = useState("");
 
 	const [createCrop, { isLoading }] = useCreateCropMutation();
-	const { data: subdivisions = [] } = useGetMySubdivisionsQuery(
+	const { data: subdivisions = [] } = useGetAvailableSubdivisionsQuery(
 		{ activeOnly: true },
 		{ refetchOnMountOrArgChange: true },
 	);

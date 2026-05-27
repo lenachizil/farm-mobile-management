@@ -19,14 +19,14 @@ import {
 	formatDateToIso,
 	parseDate,
 } from "../../features/crops/cropDisplay";
-import { useGetMySubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
+import { useGetAvailableSubdivisionsQuery } from "../../features/subdivisions/subdivisionApi";
 
 export function EditCropScreen({ navigation, route }: any) {
 	const { cropId } = route.params;
 	const { data: me } = useGetMeQuery();
 
 	const { data: crop, isLoading: isCropLoading, isError } = useGetCropByIdQuery(cropId);
-	const { data: subdivisions = [] } = useGetMySubdivisionsQuery(
+	const { data: subdivisions = [] } = useGetAvailableSubdivisionsQuery(
 		{ activeOnly: true },
 		{ refetchOnMountOrArgChange: true },
 	);
@@ -117,7 +117,7 @@ export function EditCropScreen({ navigation, route }: any) {
 		name.trim() !== crop.name ||
 		(variety.trim() || "") !== (crop.variety ?? "") ||
 		parsedSeasonYear !== crop.seasonYear ||
-		subdivisionId !== crop.subdivisionId ||
+		(me?.role === "OWNER" && subdivisionId !== crop.subdivisionId) ||
 		plantedAtIso !== crop.plantedAt.slice(0, 10) ||
 		expectedStartIso !== (crop.expectedHarvestStart?.slice(0, 10) ?? null) ||
 		expectedEndIso !== (crop.expectedHarvestEnd?.slice(0, 10) ?? null) ||
@@ -146,23 +146,25 @@ export function EditCropScreen({ navigation, route }: any) {
 	const onSubmit = async () => {
 		if (!canSubmit || !subdivisionId || !plantedAt) return;
 
+		const data = {
+			name: name.trim(),
+			variety: variety.trim() || undefined,
+			seasonYear: parsedSeasonYear,
+			plantedAt: plantedAtIso!,
+			expectedHarvestStart: expectedStartIso ?? undefined,
+			expectedHarvestEnd: expectedEndIso ?? undefined,
+			actualHarvestEnd: actualEndIso ?? undefined,
+			area: parsedArea,
+			areaUnit: areaUnit.trim(),
+			unit: unit.trim(),
+			notes: notes.trim() || undefined,
+			...(me?.role === "OWNER" ? { subdivisionId } : {}),
+		};
+
 		try {
 			await updateCrop({
 				cropId,
-				data: {
-					subdivisionId,
-					name: name.trim(),
-					variety: variety.trim() || undefined,
-					seasonYear: parsedSeasonYear,
-					plantedAt: plantedAtIso!,
-					expectedHarvestStart: expectedStartIso ?? undefined,
-					expectedHarvestEnd: expectedEndIso ?? undefined,
-					actualHarvestEnd: actualEndIso ?? undefined,
-					area: parsedArea,
-					areaUnit: areaUnit.trim(),
-					unit: unit.trim(),
-					notes: notes.trim() || undefined,
-				},
+				data,
 			}).unwrap();
 
 			Alert.alert("Succes", "Cultura a fost actualizată.", [
@@ -250,6 +252,12 @@ export function EditCropScreen({ navigation, route }: any) {
 					value={subdivisionId}
 					options={subdivisionOptions}
 					onChange={setSubdivisionId}
+					disabled={me?.role !== "OWNER"}
+					placeholder={
+						me?.role === "OWNER"
+							? "Selectează subdiviziunea"
+							: "Subdiviziunea nu poate fi schimbată de angajat"
+					}
 				/>
 
 				<AppInput

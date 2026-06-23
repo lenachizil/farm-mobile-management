@@ -1,4 +1,4 @@
-# AgroFlow - mobile application for livestock and agricultural farm management.
+# AgroFlow - mobile application for livestock and agricultural farm management
 
 AgroFlow is a full-stack mobile application designed to help farmers manage livestock, agricultural resources and daily farm activities in a single platform.
 
